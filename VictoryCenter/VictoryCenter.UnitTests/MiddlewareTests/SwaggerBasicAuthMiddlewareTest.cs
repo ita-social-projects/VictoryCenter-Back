@@ -37,12 +37,14 @@ public class SwaggerBasicAuthMiddlewareTest
             .ReturnsAsync(IdentityResult.Success);
     }
 
-    [Fact]
-    public async Task InvokeAsync_NonSwaggerPath_CallsNext()
+    [Theory]
+    [InlineData("/api/test")]
+    [InlineData("/swagger-other")]
+    public async Task InvokeAsync_NonSwaggerPath_CallsNext(string path)
     {
         // Arrange
         var context = new DefaultHttpContext();
-        context.Request.Path = "/api/test";
+        context.Request.Path = path;
 
         var nextCalled = false;
         var middleware = CreateMiddleware(_ =>
@@ -465,13 +467,16 @@ public class SwaggerBasicAuthMiddlewareTest
         AssertUnauthorized(context);
     }
 
-    [Fact]
-    public async Task InvokeAsync_ValidCredentialsWithColonInPassword_CallsNext()
+    [Theory]
+    [InlineData("Basic", "pass:word123")]
+    [InlineData("bAsIc", "пароль:123")]
+    [InlineData("Basic", "")]
+    public async Task InvokeAsync_ValidCredentialVariants_CallsNext(string scheme, string password)
     {
         // Arrange
         var context = CreateContext(
             "/swagger",
-            CreateBasicAuthHeader("admin@test.com", "pass:word123"));
+            $"{scheme} {Convert.ToBase64String(Encoding.UTF8.GetBytes($"admin@test.com:{password}"))}");
 
         var admin = new AdminUser();
         var nextCalled = false;
@@ -481,7 +486,7 @@ public class SwaggerBasicAuthMiddlewareTest
             .ReturnsAsync(admin);
 
         _userManagerMock
-            .Setup(x => x.CheckPasswordAsync(admin, "pass:word123"))
+            .Setup(x => x.CheckPasswordAsync(admin, password))
             .ReturnsAsync(true);
 
         var middleware = CreateMiddleware(_ =>
