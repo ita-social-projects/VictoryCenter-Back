@@ -1,6 +1,7 @@
 using FluentValidation;
 using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.DTOs.Admin.Localization.PartnersPageBanner;
+using VictoryCenter.BLL.Helpers;
 
 namespace VictoryCenter.BLL.Validators.Localization.PartnersPageBanner;
 
@@ -11,10 +12,10 @@ public class BasePartnersPageBannerLocalizationValidator : AbstractValidator<Upd
         RuleFor(x => x.Title)
             .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage(ErrorMessagesConstants.PropertyIsRequired(nameof(UpdatePartnersPageBannerLocalizationDto.Title)))
-            .MinimumLength(PartnerConstants.PartnersPageBannerTitleMinLength)
-            .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMinimumLengthOfNCharacters(nameof(UpdatePartnersPageBannerLocalizationDto.Title), PartnerConstants.PartnersPageBannerTitleMinLength))
-            .MaximumLength(PartnerConstants.PartnersPageBannerTitleMaxLength)
-            .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMaximumLengthOfNCharacters(nameof(UpdatePartnersPageBannerLocalizationDto.Title), PartnerConstants.PartnersPageBannerTitleMaxLength));
+            .Must(title => HtmlContentHelper.StripHtmlTags(title).Length >= PartnerConstants.PartnersPageBannerTitleMinLength)
+            .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMinimumVisibleLengthOfNCharacters(nameof(UpdatePartnersPageBannerLocalizationDto.Title), PartnerConstants.PartnersPageBannerTitleMinLength))
+            .Must(title => HtmlContentHelper.StripHtmlTags(title).Length <= PartnerConstants.PartnersPageBannerTitleMaxLength)
+            .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMaximumVisibleLengthOfNCharacters(nameof(UpdatePartnersPageBannerLocalizationDto.Title), PartnerConstants.PartnersPageBannerTitleMaxLength));
 
         RuleFor(x => x.Description)
             .Cascade(CascadeMode.Stop)

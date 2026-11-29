@@ -98,6 +98,7 @@ public static class ServicesConfiguration
 
         var connectionString = configuration.GetConnectionString("DefaultConnection");
 
+        services.AddSingleton<ISafeLinkUrlValidator, SafeLinkUrlValidator>();
         services.AddSingleton<IRichTextSanitizer, RichTextSanitizer>();
         services.AddSingleton<RichTextSanitizationInterceptor>();
         services.AddSingleton<IAuditLogFactory, AuditLogFactory>();

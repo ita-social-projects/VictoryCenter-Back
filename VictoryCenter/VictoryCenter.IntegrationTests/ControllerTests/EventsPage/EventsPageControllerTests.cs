@@ -93,6 +93,47 @@ public class EventsPageControllerTests : BaseTestClass
     }
 
     [Fact]
+    public async Task Put_WithSafeLink_StoresLinkAndReturnsItFromGet()
+    {
+        // Arrange
+        const string description =
+            "<p>Visit <a href=\"https://example.com\" target=\"_blank\" rel=\"noopener noreferrer\">example</a> today</p>";
+
+        // Act
+        var putResponse = await Fixture.HttpClient.PutAsJsonAsync(
+            $"{Endpoint}/description",
+            new UpdateEventsPageDescriptionDto { PageDescription = description });
+        var getResponse = await Fixture.HttpClient.GetAsync(Endpoint);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+        var dto = await getResponse.Content.ReadFromJsonAsync<EventsIntroSectionDto>(JsonOptions);
+        Assert.NotNull(dto);
+        Assert.Equal(description, dto.PageDescription);
+    }
+
+    [Fact]
+    public async Task Put_WithLinkWithoutTargetAndRel_StoresLinkWithForcedAttributes()
+    {
+        // Act
+        var response = await Fixture.HttpClient.PutAsJsonAsync(
+            $"{Endpoint}/events-block-title",
+            new UpdateEventsBlockTitleDto
+            {
+                EventsBlockTitle = "<p><a href=\"https://example.com\" target=\"_self\" onclick=\"alert(1)\">Safe title</a></p>"
+            });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Fixture.DbContext.ChangeTracker.Clear();
+        var stored = await Fixture.DbContext.EventsIntroSections.SingleAsync();
+        Assert.Equal(
+            "<p><a href=\"https://example.com\" target=\"_blank\" rel=\"noopener noreferrer\">Safe title</a></p>",
+            stored.EventsBlockTitle);
+    }
+
+    [Fact]
     public async Task Post_AuthorizedRequests_ToggleVisibility()
     {
         // Arrange

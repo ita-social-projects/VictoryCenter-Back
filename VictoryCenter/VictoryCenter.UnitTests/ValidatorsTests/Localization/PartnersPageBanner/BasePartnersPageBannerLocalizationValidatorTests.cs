@@ -37,6 +37,32 @@ public class BasePartnersPageBannerLocalizationValidatorTests
         result.ShouldHaveValidationErrorFor(x => x.Title);
     }
 
+    [Fact]
+    public void Validate_ShouldNotHaveError_WhenTitle_HasLinkWithinVisibleLimit()
+    {
+        var model = ValidModel() with
+        {
+            Title = "<p>Our <a href=\"https://example.com/partners\" target=\"_blank\" rel=\"noopener noreferrer\">partners</a></p>",
+        };
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldNotHaveValidationErrorFor(x => x.Title);
+    }
+
+    [Fact]
+    public void Validate_ShouldHaveError_WhenTitle_LinkTextIsTooLong()
+    {
+        var model = ValidModel() with
+        {
+            Title = $"<p><a href=\"https://example.com\" target=\"_blank\" rel=\"noopener noreferrer\">{new string('a', 31)}</a></p>",
+        };
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Title);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
