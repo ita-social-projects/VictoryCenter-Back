@@ -2,7 +2,6 @@ namespace VictoryCenter.BLL.Constants;
 
 public static class UahBankDetailsConstants
 {
-    public static readonly string UahIbanExpression = @"^UA\d+$";
     public static readonly string UkrainianIbanMustStartWithUaFollowedByDigits = "IBAN must start with UA followed by digits only";
 
     public static readonly int NameMaxLength = 200;

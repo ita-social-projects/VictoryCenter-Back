@@ -10,7 +10,6 @@ public static class ErrorMessagesConstants
     public static readonly string BatchOperationTotalRecordsName = "Batch operation (total records)";
 
     public static readonly string UnknownStatusValue = "Unknown status value";
-    public static readonly string OnlyDigitsExpression = "^[0-9]+$";
 
     public static string MetricsMustMatchExistingStatistics { get; } =
         "ImpactStatistics.Id must match the existing statistics block. " +
