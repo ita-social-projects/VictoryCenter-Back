@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.DTOs.Admin.Localization.TeamMembers;
@@ -19,7 +20,7 @@ public class PublicTeamMemberLocalizationsTests : BaseTestClass
     }
 
     [Fact]
-    public async Task AnonymousReads_ReturnOnlyPublishedMemberLocalizations()
+    public async Task Reads_ApplyVisibilityAccordingToRoute()
     {
         var db = Fixture.DbContext;
         var category = await db.TeamCategories.FirstAsync();
@@ -43,5 +44,19 @@ public class PublicTeamMemberLocalizationsTests : BaseTestClass
         Assert.Equal("Published translation", Assert.Single(publishedTranslations).FullName);
         Assert.DoesNotContain(languageTranslations, translation => translation.EntityId == draft.Id);
         Assert.Contains(languageTranslations, translation => translation.EntityId == published.Id);
+
+        var adminEntityUrl = $"{BaseUrl}/admin/entityId/{draft.Id}";
+        var adminLanguageUrl = $"{BaseUrl}/admin/languageId/{language.Id}";
+        using var anonymousEntityResponse = await client.GetAsync(adminEntityUrl);
+        using var anonymousLanguageResponse = await client.GetAsync(adminLanguageUrl);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousEntityResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousLanguageResponse.StatusCode);
+
+        var adminDraftTranslations = await Fixture.HttpClient.GetFromJsonAsync<TeamMemberLocalizationDto[]>(adminEntityUrl);
+        var adminLanguageTranslations = await Fixture.HttpClient.GetFromJsonAsync<TeamMemberLocalizationDto[]>(adminLanguageUrl);
+        Assert.NotNull(adminDraftTranslations);
+        Assert.NotNull(adminLanguageTranslations);
+        Assert.Equal(draft.Id, Assert.Single(adminDraftTranslations).EntityId);
+        Assert.Contains(adminLanguageTranslations, translation => translation.EntityId == draft.Id);
     }
 }
