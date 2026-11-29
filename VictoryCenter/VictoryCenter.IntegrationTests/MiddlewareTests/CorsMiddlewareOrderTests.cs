@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using VictoryCenter.IntegrationTests.Utils;
 using VictoryCenter.IntegrationTests.Utils.DbFixture;
@@ -6,7 +7,7 @@ using VictoryCenter.IntegrationTests.Utils.DbFixture;
 namespace VictoryCenter.IntegrationTests.MiddlewareTests;
 
 [Collection("SharedIntegrationTests")]
-public class CorsMiddlewareOrderTests
+public class CorsMiddlewareOrderTests : IAsyncLifetime
 {
     private const string AllowedOrigin = "https://localhost:3000";
     private const string DisallowedOrigin = "https://evil.example.com";
@@ -14,11 +15,12 @@ public class CorsMiddlewareOrderTests
     private const string AllowCredentialsHeader = "Access-Control-Allow-Credentials";
     private const string ExposeHeadersHeader = "Access-Control-Expose-Headers";
 
+    private readonly WebApplicationFactory<Program> _customFactory;
     private readonly HttpClient _client;
 
     public CorsMiddlewareOrderTests(IntegrationTestDbFixture fixture)
     {
-        var customFactory = fixture.Factory.WithWebHostBuilder(builder =>
+        _customFactory = fixture.Factory.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("CORS:AllowedOrigins:0", AllowedOrigin);
 
@@ -31,7 +33,15 @@ public class CorsMiddlewareOrderTests
             });
         });
 
-        _client = customFactory.CreateClient();
+        _client = _customFactory.CreateClient();
+    }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        _client.Dispose();
+        await _customFactory.DisposeAsync();
     }
 
     [Fact]

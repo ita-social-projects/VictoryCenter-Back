@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using VictoryCenter.IntegrationTests.Utils;
@@ -10,8 +11,9 @@ using VictoryCenter.WebAPI.ErrorHandling;
 namespace VictoryCenter.IntegrationTests.MiddlewareTests;
 
 [Collection("SharedIntegrationTests")]
-public class ExceptionHandlingMiddlewareTests
+public class ExceptionHandlingMiddlewareTests : IAsyncLifetime
 {
+    private readonly WebApplicationFactory<Program> _customFactory;
     private readonly HttpClient _client;
     private readonly InMemoryLoggerProvider _loggerProvider;
 
@@ -19,7 +21,7 @@ public class ExceptionHandlingMiddlewareTests
     {
         _loggerProvider = new InMemoryLoggerProvider();
 
-        var customFactory = fixture.Factory.WithWebHostBuilder(builder =>
+        _customFactory = fixture.Factory.WithWebHostBuilder(builder =>
         {
             builder.ConfigureLogging(logging =>
             {
@@ -36,7 +38,15 @@ public class ExceptionHandlingMiddlewareTests
             });
         });
 
-        _client = customFactory.CreateClient();
+        _client = _customFactory.CreateClient();
+    }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        _client.Dispose();
+        await _customFactory.DisposeAsync();
     }
 
     [Fact]
