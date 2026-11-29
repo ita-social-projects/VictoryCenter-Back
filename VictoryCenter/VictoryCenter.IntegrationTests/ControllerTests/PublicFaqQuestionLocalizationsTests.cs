@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.DTOs.Admin.Localization.FaqQuestions;
 using VictoryCenter.DAL.Entities;
@@ -32,30 +30,14 @@ public class PublicFaqQuestionLocalizationsTests : BaseTestClass
         await db.SaveChangesAsync();
 
         using var client = Fixture.Factory.CreateClient();
-        var draftTranslations = await client.GetFromJsonAsync<FaqQuestionLocalizationDto[]>($"{BaseUrl}/entityId/{draft.Id}");
-        var publishedTranslations = await client.GetFromJsonAsync<FaqQuestionLocalizationDto[]>($"{BaseUrl}/entityId/{published.Id}");
-        var languageTranslations = await client.GetFromJsonAsync<FaqQuestionLocalizationDto[]>($"{BaseUrl}/languageId/{language.Id}");
-
-        Assert.NotNull(draftTranslations);
-        Assert.NotNull(publishedTranslations);
-        Assert.NotNull(languageTranslations);
-        Assert.Empty(draftTranslations);
-        Assert.Equal("Published translation", Assert.Single(publishedTranslations).QuestionText);
-        Assert.DoesNotContain(languageTranslations, translation => translation.EntityId == draft.Id);
-        Assert.Contains(languageTranslations, translation => translation.EntityId == published.Id);
-
-        var adminEntityUrl = $"{BaseUrl}/admin/entityId/{draft.Id}";
-        var adminLanguageUrl = $"{BaseUrl}/admin/languageId/{language.Id}";
-        using var anonymousEntityResponse = await client.GetAsync(adminEntityUrl);
-        using var anonymousLanguageResponse = await client.GetAsync(adminLanguageUrl);
-        Assert.Equal(HttpStatusCode.Unauthorized, anonymousEntityResponse.StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, anonymousLanguageResponse.StatusCode);
-
-        var adminDraftTranslations = await Fixture.HttpClient.GetFromJsonAsync<FaqQuestionLocalizationDto[]>(adminEntityUrl);
-        var adminLanguageTranslations = await Fixture.HttpClient.GetFromJsonAsync<FaqQuestionLocalizationDto[]>(adminLanguageUrl);
-        Assert.NotNull(adminDraftTranslations);
-        Assert.NotNull(adminLanguageTranslations);
-        Assert.Equal(draft.Id, Assert.Single(adminDraftTranslations).EntityId);
-        Assert.Contains(adminLanguageTranslations, translation => translation.EntityId == draft.Id);
+        await LocalizationReadAssertions.CheckAsync<FaqQuestionLocalizationDto>(
+            client,
+            Fixture.HttpClient,
+            BaseUrl,
+            language.Id,
+            draft.Id,
+            published.Id,
+            translation => translation.EntityId,
+            translation => translation.QuestionText);
     }
 }

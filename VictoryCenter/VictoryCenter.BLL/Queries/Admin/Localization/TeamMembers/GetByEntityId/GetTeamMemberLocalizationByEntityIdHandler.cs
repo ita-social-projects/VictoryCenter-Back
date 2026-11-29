@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.DTOs.Admin.Localization.TeamMembers;
 using VictoryCenter.DAL.Entities.Localization;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
 
@@ -24,7 +25,7 @@ public class GetTeamMemberLocalizationByEntityIdHandler : IRequestHandler<GetTea
     {
         var queryOptions = new QueryOptions<TeamMemberLocalization>
         {
-            Filter = l => l.EntityId == request.Id,
+            Filter = l => l.EntityId == request.Id && (request.Scope == LocalizationReadScope.All || l.Entity.Status == Status.Published),
             Include = l => l.Include(loc => loc.Language),
             AsNoTracking = true,
         };
