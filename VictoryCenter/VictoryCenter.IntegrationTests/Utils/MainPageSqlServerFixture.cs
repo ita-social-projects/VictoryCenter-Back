@@ -4,10 +4,8 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
-using Microsoft.Extensions.DependencyInjection;
 using VictoryCenter.BLL.DTOs.Admin.MainPages;
 using VictoryCenter.DAL.Data;
-using VictoryCenter.IntegrationTests.Utils.DbFixture;
 using Xunit.Sdk;
 
 namespace VictoryCenter.IntegrationTests.Utils;
