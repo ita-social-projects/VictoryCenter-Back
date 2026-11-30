@@ -4,7 +4,12 @@
 
 This contract coordinates exclusive editing of administrative content through SignalR. It is resource-agnostic: a content domain is connected by registering it in `IContentLockResourcePolicy` and applying `RequireContentLockAttribute` to its edit endpoint.
 
-`EventNews` is the first reference integration. It demonstrates the contract on the Event News aggregate and its localization update endpoint; adding another content type must not require changes to the lock manager, hub protocol, DTOs, or client event names.
+The lock manager and SignalR protocol are resource-agnostic. The current supported resources are:
+
+- Entity-scoped `EventNews`: the event news id is the lock resource id. The Event News update and its localization update endpoints share the same lock.
+- Aggregate-scoped resources, always acquired with resource id `1`: `CompanyProfile`, `CorrespondentBankDetails`, `ForeignBankDetails`, `UahBankDetails`, `SupportOptions`, `EventNewsCategory`, `EventsPage`, `FeedbackReview`, `FeedbackHistory`, `FaqQuestion`, `HippotherapyLandingPage`, `HippotherapyProgramCategory`, `HippotherapyProgram`, `History`, `Image`, `MainPage`, `PartnerSection`, `ReportData`, `TeamCategory`, `TeamMember`, `VideoReview`, `WhoWeAreContent`, and `LocalizationLanguage`.
+
+Aggregate scopes intentionally serialize edits to the same content domain, including the corresponding localization endpoints. This is coarser than per-entity locking, but avoids mismatched resource identities between singleton pages, batch operations, and their translations. Aggregate-scoped controllers apply the lock to write actions (`POST`, `PUT`, `PATCH`, and `DELETE`); read actions do not require a lock. Event News remains entity-scoped and currently locks its update actions.
 
 `ContentLock:EnforcementEnabled` is disabled by default. In that mode existing clients can save without a lock, while SignalR coordination remains available. Enable it only after a compatible client has been deployed.
 
@@ -29,14 +34,14 @@ The client should call `RenewLock` every 30 seconds. An idle edit lock has a thr
 
 ## HTTP update contract
 
-When enforcement is enabled, the following headers are required for Event News update requests:
+When enforcement is enabled, the following headers are required for covered write requests:
 
 - `X-Content-Lock-Id`: opaque id returned by `AcquireLock`;
 - `X-Content-Connection-Id`: id of the active SignalR connection.
 
-An absent, expired, foreign, or invalid lock produces `423 Locked` with a ProblemDetails response. The response header `X-Content-Lock-Enforced` indicates whether this environment requires the headers.
+An absent, expired, foreign, or invalid lock produces `423 Locked` with a ProblemDetails response before the handler runs. The request must match both the resource type/id and the lock owner's authenticated identity and active SignalR connection id. The response header `X-Content-Lock-Enforced` indicates whether this environment requires the headers.
 
-Before an update handler starts, the server atomically marks the lock as updating. The lock cannot expire while the database transaction is running. On a successful commit, the server sends `EntityChanged` and returns the lock to its normal editing state. A validation or not-found response does the same, so that its owner may correct the form and retry, unless its SignalR connection disconnected during the update.
+Before a write handler starts, the server atomically marks the lock as updating. The lock cannot expire while the handler runs. Only successful 2xx responses trigger `EntityChanged`; validation, authorization, not-found, and persistence failures do not. The lock then returns to its normal editing state, so its owner can retry, unless its SignalR connection disconnected during the update. Multi-record report batch saves use database transactions and commit before success notifications are emitted.
 
 ## Events
 
@@ -62,3 +67,7 @@ SignalR notifications are sent after persistence and do not change the result of
 8. On `LockReleased` or `LockExpired`, a waiting editor may acquire the resource again.
 9. After reconnecting, discard the old connection id, request status again, and acquire a new lock when available.
 10. When the authentication token expires, the server closes the SignalR connection. Reconnect with a fresh token and acquire a new lock when available.
+
+## Rollout
+
+The enforcement flag remains disabled by default to preserve compatibility during client rollout. Deploy clients that acquire/renew/release locks and send both HTTP headers before enabling enforcement. Once enabled, every covered write action requires those headers. Locks are still in-memory and must only be enforced on a single API replica; horizontal scaling requires a distributed lock provider, which is intentionally not part of this implementation.

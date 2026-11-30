@@ -106,7 +106,8 @@ public class IntegrationTestDbFixture : IAsyncLifetime
     {
         Factory = new VictoryCenterWebApplicationFactory<Program>();
         _scope = Factory.Services.CreateScope();
-        HttpClient = Factory.CreateClient();
+        HttpClient?.Dispose();
+        HttpClient = Factory.CreateDefaultClient(new ContentLockTestHandler(Factory.Services));
 
         var options = _scope.ServiceProvider.GetRequiredService<IOptions<BlobEnvironmentVariables>>();
         var pdfOptions = _scope.ServiceProvider.GetRequiredService<IOptions<PdfEnvironmentVariables>>();

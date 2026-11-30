@@ -6,6 +6,7 @@ using VictoryCenter.WebAPI.Controllers.Common;
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
 [Route("api/admin/report-funds-expenditures")]
+[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.ReportDataResourceType)]
 public class ReportFundsExpendituresPublishController : AuthorizedApiController
 {
     [HttpPost("publish")]

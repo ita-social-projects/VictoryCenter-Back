@@ -13,6 +13,7 @@ using VictoryCenter.BLL.Commands.Admin.VideoReviews.Reorder;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.VideoReviewResourceType)]
 public class VideoReviewsController : AuthorizedApiController
 {
     [HttpGet]

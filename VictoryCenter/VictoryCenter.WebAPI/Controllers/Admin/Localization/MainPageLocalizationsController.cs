@@ -8,6 +8,7 @@ using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
+[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.MainPageResourceType)]
 public class MainPageLocalizationsController : AuthorizedApiController
 {
     [HttpGet("{entityId:long}/{languageId:long}")]
