@@ -4,6 +4,7 @@ using VictoryCenter.BLL.DTOs.Admin.CompanyProfileRequisites;
 using VictoryCenter.BLL.DTOs.Admin.CompanyProfiles;
 using VictoryCenter.BLL.DTOs.Admin.Localization.CompanyProfile;
 using VictoryCenter.BLL.DTOs.Admin.SocialLinks;
+using VictoryCenter.BLL.DTOs.Public.CompanyProfile;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Entities.Localization;
 using VictoryCenter.DAL.Enums;
@@ -72,7 +73,12 @@ public class CompanyProfileMappingProfile : Profile
             .ForMember(dest => dest.Contacts, opt => opt.MapFrom(src => src.Contact))
             .ForMember(dest => dest.Requisites, opt => opt.MapFrom(src => src.Requisite));
 
+        CreateMap<CompanyProfileEntity, PublicCompanyProfileDto>()
+            .ForMember(dest => dest.Contacts, opt => opt.MapFrom(src => src.Contact))
+            .ForMember(dest => dest.Requisites, opt => opt.MapFrom(src => src.Requisite));
+
         CreateMap<CompanyProfileContact, CompanyProfileContactsDto>();
+        CreateMap<CompanyProfileContact, PublicCompanyProfileContactsDto>();
         CreateMap<CompanyProfileRequisite, CompanyProfileRequisiteDto>();
         CreateMap<CompanyProfileSocialLink, SocialLinkDto>();
 
