@@ -20,7 +20,7 @@ public abstract class BaseTestClass : IAsyncLifetime
 
     public virtual async Task InitializeAsync()
     {
-        await Fixture.CreateFreshWebApplicationAsync();
+        await Fixture.PrepareForTestAsync();
     }
 
     public virtual Task DisposeAsync() => Task.CompletedTask;
