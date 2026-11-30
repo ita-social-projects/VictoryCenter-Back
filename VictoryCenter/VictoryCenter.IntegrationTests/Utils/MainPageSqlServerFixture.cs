@@ -50,7 +50,7 @@ public sealed class MainPageSqlServerFixture : IAsyncLifetime
         _factory = new VictoryCenterWebApplicationFactory<Program>(
             sqlServerConnectionString: builder.ConnectionString,
             sqlServerSaveInterceptor: new PublishSaveObserver(this));
-        Client = _factory.CreateClient();
+        Client = _factory.CreateDefaultClient(new ContentLockTestHandler(Services));
         Client.DefaultRequestHeaders.Authorization =
             await IntegrationTestDbFixture.CreateAdminAuthorizationHeaderAsync(Services);
     }
