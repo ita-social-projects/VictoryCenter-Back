@@ -2,16 +2,28 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using VictoryCenter.IntegrationTests.Utils.DbFixture;
 
 namespace VictoryCenter.IntegrationTests.MiddlewareTests;
 
 [Collection("SharedIntegrationTests")]
-public class SwaggerAuthMiddlewareTest(IntegrationTestDbFixture fixture)
+public class SwaggerAuthMiddlewareTest(IntegrationTestDbFixture fixture) : IAsyncLifetime
 {
     private const string SwaggerUrl = "/swagger/index.html";
     private const string SwaggerJsonUrl = "/swagger/v1/swagger.json";
     private const int SwaggerRequestLimit = 60;
+    private readonly List<WebApplicationFactory<Program>> _factories = [];
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        foreach (var factory in _factories)
+        {
+            await factory.DisposeAsync();
+        }
+    }
 
     [Fact]
     public async Task Development_WithoutCredentials_ShouldReturn200()
@@ -114,6 +126,8 @@ public class SwaggerAuthMiddlewareTest(IntegrationTestDbFixture fixture)
                 WebHostDefaults.EnvironmentKey,
                 environment);
         });
+
+        _factories.Add(factory);
 
         var client = factory.CreateClient();
         client.BaseAddress = new Uri("https://localhost");
