@@ -56,6 +56,37 @@ public sealed class RequireContentLockFilterTests
             Times.Never);
     }
 
+    [Fact]
+    public async Task OnActionExecutionAsync_WhenRouteIdIsNonPositive_AllowsActionValidation()
+    {
+        var completionService = new Mock<IContentLockUpdateCompletionService>();
+        var manager = CreateLockManager();
+        var (filter, context, next) = CreateFilter(
+            manager.Object,
+            completionService.Object,
+            new BadRequestResult());
+        context.RouteData.Values["id"] = "0";
+        var actionWasInvoked = false;
+
+        await filter.OnActionExecutionAsync(context, () =>
+        {
+            actionWasInvoked = true;
+            return next();
+        });
+
+        Assert.True(actionWasInvoked);
+        manager.Verify(
+            lockManager => lockManager.TryBeginUpdate(
+                It.IsAny<string>(),
+                It.IsAny<ContentLockResourceDto>(),
+                It.IsAny<string>(),
+                It.IsAny<string>()),
+            Times.Never);
+        completionService.Verify(
+            service => service.CompleteAsync(It.IsAny<ContentLockResourceDto>()),
+            Times.Never);
+    }
+
     private static Mock<IContentLockManager> CreateLockManager()
     {
         var manager = new Mock<IContentLockManager>();

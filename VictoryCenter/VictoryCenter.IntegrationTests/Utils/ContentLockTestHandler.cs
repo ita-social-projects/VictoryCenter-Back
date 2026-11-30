@@ -21,6 +21,7 @@ public sealed class ContentLockTestHandler : DelegatingHandler
             ["FeedbackReviews"] = ContentLockConstants.FeedbackReviewResourceType,
             ["ForeignBankDetails"] = ContentLockConstants.ForeignBankDetailsResourceType,
             ["HippotherapyLandingPage"] = ContentLockConstants.HippotherapyLandingPageResourceType,
+            ["HippotherapyPage"] = ContentLockConstants.HippotherapyLandingPageResourceType,
             ["HippotherapyProgramCategories"] = ContentLockConstants.HippotherapyProgramCategoryResourceType,
             ["HippotherapyPrograms"] = ContentLockConstants.HippotherapyProgramResourceType,
             ["History"] = ContentLockConstants.HistoryResourceType,
