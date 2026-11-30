@@ -1,5 +1,5 @@
 using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
 using VictoryCenter.DAL.Data;
 using VictoryCenter.IntegrationTests.Utils.DbFixture;
 using Xunit.Sdk;
@@ -11,6 +11,7 @@ public sealed class MainPageSqlServerFixture : IAsyncLifetime
     public const string ConnectionVariable = "VICTORYCENTER_TEST_SQLSERVER";
 
     private VictoryCenterWebApplicationFactory<Program>? _factory;
+    private string? _databaseConnectionString;
 
     public HttpClient Client { get; private set; } = null!;
 
@@ -38,6 +39,7 @@ public sealed class MainPageSqlServerFixture : IAsyncLifetime
         }
 
         builder.InitialCatalog = $"VictoryCenter_MetricsTests_{Guid.NewGuid():N}";
+        _databaseConnectionString = builder.ConnectionString;
         _factory = new VictoryCenterWebApplicationFactory<Program>(sqlServerConnectionString: builder.ConnectionString);
         Client = _factory.CreateClient();
         Client.DefaultRequestHeaders.Authorization =
@@ -51,14 +53,18 @@ public sealed class MainPageSqlServerFixture : IAsyncLifetime
             return;
         }
 
-        using (var scope = Services.CreateScope())
+        Client?.Dispose();
+        await _factory.DisposeAsync();
+        _factory = null;
+
+        if (!string.IsNullOrWhiteSpace(_databaseConnectionString))
         {
-            var db = scope.ServiceProvider.GetRequiredService<VictoryCenterDbContext>();
+            var options = new DbContextOptionsBuilder<VictoryCenterDbContext>()
+                .UseSqlServer(_databaseConnectionString)
+                .Options;
+            await using var db = new VictoryCenterDbContext(options);
             await db.Database.EnsureDeletedAsync();
         }
-
-        Client.Dispose();
-        await _factory.DisposeAsync();
     }
 
     internal static bool IsRunningInCi() =>

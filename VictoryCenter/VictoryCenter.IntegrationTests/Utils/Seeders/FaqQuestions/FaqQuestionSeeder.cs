@@ -16,6 +16,23 @@ public class FaqQuestionSeeder : BaseSeeder<FaqQuestion>
     public override string Name => nameof(FaqQuestionSeeder);
     public override int Order => (int)SeederExecutionOrder.FaqQuestions;
 
+    public override async Task<bool> DisposeAsync()
+    {
+        var placements = CreatedEntities
+            .SelectMany(question => question.Placements)
+            .Distinct()
+            .Where(placement => DbContext.Entry(placement).State != EntityState.Detached)
+            .ToList();
+
+        if (placements.Count > 0)
+        {
+            DbContext.FaqPlacements.RemoveRange(placements);
+            await DbContext.SaveChangesAsync();
+        }
+
+        return await base.DisposeAsync();
+    }
+
     protected override async Task<List<FaqQuestion>> GenerateEntitiesAsync()
     {
         var pages = await DbContext.VisitorPages.OrderBy(p => p.Id).ToListAsync();

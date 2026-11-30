@@ -26,21 +26,31 @@ public sealed class ContentLockTestHandler : DelegatingHandler
             ["History"] = ContentLockConstants.HistoryResourceType,
             ["Image"] = ContentLockConstants.ImageResourceType,
             ["MainPage"] = ContentLockConstants.MainPageResourceType,
+            ["LocalizationLanguage"] = ContentLockConstants.LocalizationLanguageResourceType,
             ["Partners"] = ContentLockConstants.PartnerSectionResourceType,
+            ["PartnerSectionLocalizations"] = ContentLockConstants.PartnerSectionResourceType,
+            ["PartnersPageBannerLocalizations"] = ContentLockConstants.PartnerSectionResourceType,
             ["PdfReports"] = ContentLockConstants.ReportDataResourceType,
             ["PdfSection"] = ContentLockConstants.ReportDataResourceType,
+            ["PdfSectionLocalizations"] = ContentLockConstants.ReportDataResourceType,
             ["Report"] = ContentLockConstants.ReportDataResourceType,
             ["ReportFundsExpendituresCategories"] = ContentLockConstants.ReportDataResourceType,
+            ["ReportFundsExpendituresCategoryLocalizations"] = ContentLockConstants.ReportDataResourceType,
             ["ReportFundsExpendituresPublish"] = ContentLockConstants.ReportDataResourceType,
             ["ReportFundsExpendituresRecords"] = ContentLockConstants.ReportDataResourceType,
             ["ReportFundsExpendituresSettings"] = ContentLockConstants.ReportDataResourceType,
+            ["ReportFundsExpendituresSettingsLocalizations"] = ContentLockConstants.ReportDataResourceType,
             ["ReportProgramExpendituresRecords"] = ContentLockConstants.ReportDataResourceType,
             ["SupportOptions"] = ContentLockConstants.SupportOptionsResourceType,
             ["TeamCategories"] = ContentLockConstants.TeamCategoryResourceType,
+            ["TeamCategoryLocalizations"] = ContentLockConstants.TeamCategoryResourceType,
             ["TeamMembers"] = ContentLockConstants.TeamMemberResourceType,
+            ["TeamMemberLocalizations"] = ContentLockConstants.TeamMemberResourceType,
             ["UahBankDetails"] = ContentLockConstants.UahBankDetailsResourceType,
             ["VideoReviews"] = ContentLockConstants.VideoReviewResourceType,
+            ["VideoReviewLocalizations"] = ContentLockConstants.VideoReviewResourceType,
             ["WhoWeAre"] = ContentLockConstants.WhoWeAreContentResourceType,
+            ["WhoWeAreContentLocalizations"] = ContentLockConstants.WhoWeAreContentResourceType,
             ["EventNewsCategoryLocalizations"] = ContentLockConstants.EventNewsCategoryResourceType,
             ["EventsIntroSectionLocalizations"] = ContentLockConstants.EventsPageResourceType,
             ["FaqQuestionLocalizations"] = ContentLockConstants.FaqQuestionResourceType,
@@ -60,17 +70,7 @@ public sealed class ContentLockTestHandler : DelegatingHandler
             ["HippotherapyProgramCategoryLocalizations"] = ContentLockConstants.HippotherapyProgramCategoryResourceType,
             ["HippotherapyProgramLocalizations"] = ContentLockConstants.HippotherapyProgramResourceType,
             ["HistoryLocalizations"] = ContentLockConstants.HistoryResourceType,
-            ["LocalizationLanguage"] = ContentLockConstants.LocalizationLanguageResourceType,
             ["MainPageLocalizations"] = ContentLockConstants.MainPageResourceType,
-            ["PartnerSectionLocalizations"] = ContentLockConstants.PartnerSectionResourceType,
-            ["PartnersPageBannerLocalizations"] = ContentLockConstants.PartnerSectionResourceType,
-            ["PdfSectionLocalizations"] = ContentLockConstants.ReportDataResourceType,
-            ["ReportFundsExpendituresCategoryLocalizations"] = ContentLockConstants.ReportDataResourceType,
-            ["ReportFundsExpendituresSettingsLocalizations"] = ContentLockConstants.ReportDataResourceType,
-            ["TeamCategoryLocalizations"] = ContentLockConstants.TeamCategoryResourceType,
-            ["TeamMemberLocalizations"] = ContentLockConstants.TeamMemberResourceType,
-            ["VideoReviewLocalizations"] = ContentLockConstants.VideoReviewResourceType,
-            ["WhoWeAreContentLocalizations"] = ContentLockConstants.WhoWeAreContentResourceType,
         };
 
     private readonly IContentLockManager _lockManager;
@@ -87,12 +87,11 @@ public sealed class ContentLockTestHandler : DelegatingHandler
         if (!IsWriteRequest(request.Method)
             || request.Headers.Contains(ContentLockConstants.LockIdHeader)
             || request.RequestUri is null
-            || !TryGetResourceType(request.RequestUri, out var resourceType))
+            || !TryGetResource(request.RequestUri, out var resource))
         {
             return await base.SendAsync(request, cancellationToken);
         }
 
-        var resource = new ContentLockResourceDto { ResourceType = resourceType, ResourceId = 1 };
         var connectionId = Guid.NewGuid().ToString("N");
         var acquisition = _lockManager.Acquire(resource, TestAdminEmail, connectionId);
         if (!acquisition.Acquired || acquisition.LockId is null)
@@ -118,19 +117,42 @@ public sealed class ContentLockTestHandler : DelegatingHandler
            || method == HttpMethod.Delete
            || method.Method.Equals("PATCH", StringComparison.OrdinalIgnoreCase);
 
-    private static bool TryGetResourceType(Uri uri, out string resourceType)
+    private static bool TryGetResource(Uri uri, out ContentLockResourceDto resource)
     {
         var path = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (path.Length >= 2
             && string.Equals(path[0], "api", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(path[1], "EventNews", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(path[1], "EventNewsLocalizations", StringComparison.OrdinalIgnoreCase)
             && !path.Contains("preview-ticket", StringComparer.OrdinalIgnoreCase))
         {
-            return ResourceTypes.TryGetValue(path[1], out resourceType!);
+            if (string.Equals(path[1], "EventNews", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(path[1], "EventNewsLocalizations", StringComparison.OrdinalIgnoreCase))
+            {
+                if (path.Length >= 3 && long.TryParse(path[2], out var eventNewsId) && eventNewsId > 0)
+                {
+                    resource = new ContentLockResourceDto
+                    {
+                        ResourceType = ContentLockConstants.EventNewsResourceType,
+                        ResourceId = eventNewsId,
+                    };
+                    return true;
+                }
+
+                resource = default!;
+                return false;
+            }
+
+            if (ResourceTypes.TryGetValue(path[1], out var resourceType))
+            {
+                resource = new ContentLockResourceDto
+                {
+                    ResourceType = resourceType,
+                    ResourceId = 1,
+                };
+                return true;
+            }
         }
 
-        resourceType = string.Empty;
+        resource = default!;
         return false;
     }
 }
