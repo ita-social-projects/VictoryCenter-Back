@@ -1,14 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.MainPage.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.MainPage.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.MainPage;
 using VictoryCenter.BLL.Queries.Admin.Localization.MainPage.GetByLanguageId;
 using VictoryCenter.BLL.Queries.Admin.Localization.MainPage.GetStatuses;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.MainPageResourceType)]
+[RequireContentLock(ContentLockConstants.MainPageResourceType)]
 public class MainPageLocalizationsController : AuthorizedApiController
 {
     [HttpGet("{entityId:long}/{languageId:long}")]

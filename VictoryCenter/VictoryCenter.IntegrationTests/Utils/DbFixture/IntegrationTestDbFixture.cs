@@ -11,6 +11,7 @@ using VictoryCenter.BLL.Services.StorageLifecycle;
 using VictoryCenter.DAL.Data;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.IntegrationTests.Utils.Seeders;
+using VictoryCenter.WebAPI.Extensions;
 
 namespace VictoryCenter.IntegrationTests.Utils.DbFixture;
 
@@ -20,7 +21,6 @@ public class IntegrationTestDbFixture : IAsyncLifetime
     private const string TestAdminPassword = "TestPassword123!";
 
     private IServiceScope? _scope;
-    private bool _initialDatabaseAvailableForTest;
 
     public IntegrationTestDbFixture()
     {
@@ -36,7 +36,6 @@ public class IntegrationTestDbFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await CreateFreshWebApplicationAsync();
-        _initialDatabaseAvailableForTest = true;
     }
 
     public async Task ProcessPendingStorageOperationsAsync()
@@ -91,15 +90,26 @@ public class IntegrationTestDbFixture : IAsyncLifetime
         }
     }
 
-    public async Task PrepareForTestAsync()
+    public async Task ResetDatabaseAsync()
     {
-        if (_initialDatabaseAvailableForTest)
-        {
-            _initialDatabaseAvailableForTest = false;
-            return;
-        }
+        DbContext.ChangeTracker.Clear();
+        RecreateDirectory(BlobEnvironmentVariables.FullPath);
+        RecreateDirectory(PdfEnvironmentVariables.FullPath);
+        await DbContext.Database.EnsureDeletedAsync();
+        await DbContext.Database.EnsureCreatedAsync();
+        await Factory.Services.CreateInitialDataAsync();
 
-        await CreateFreshWebApplicationAsync();
+        HttpClient.Dispose();
+        HttpClient = Factory.CreateDefaultClient(new ContentLockTestHandler(Factory.Services));
+        var scope = _scope ?? throw new InvalidOperationException("Integration test service scope is not initialized.");
+        HttpClient.DefaultRequestHeaders.Authorization = await CreateAdminAuthorizationHeaderAsync(scope.ServiceProvider);
+
+        InitializeSeeders();
+        if (!await SeederManager.SeedAllAsync())
+        {
+            throw new InvalidOperationException(
+                "Integration test database seeding failed; refusing to run tests against incomplete data.");
+        }
     }
 
     private void InitializeServices()
@@ -169,5 +179,15 @@ public class IntegrationTestDbFixture : IAsyncLifetime
         }
 
         return admin;
+    }
+
+    private static void RecreateDirectory(string path)
+    {
+        if (Directory.Exists(path))
+        {
+            Directory.Delete(path, recursive: true);
+        }
+
+        Directory.CreateDirectory(path);
     }
 }

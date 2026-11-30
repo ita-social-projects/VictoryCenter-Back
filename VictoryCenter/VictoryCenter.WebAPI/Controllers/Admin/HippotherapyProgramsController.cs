@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.HippotherapyPrograms.Create;
 using VictoryCenter.BLL.Commands.Admin.HippotherapyPrograms.Delete;
 using VictoryCenter.BLL.Commands.Admin.HippotherapyPrograms.Update;
@@ -7,11 +8,12 @@ using VictoryCenter.BLL.DTOs.Common;
 using VictoryCenter.BLL.Queries.Admin.HippotherapyPrograms.GetByFilters;
 using VictoryCenter.BLL.Queries.Admin.HippotherapyPrograms.GetById;
 using VictoryCenter.BLL.Queries.Admin.HippotherapyPrograms.Search;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.HippotherapyProgramResourceType)]
+[RequireContentLock(ContentLockConstants.HippotherapyProgramResourceType)]
 public class HippotherapyProgramsController : AuthorizedApiController
 {
     [HttpGet]

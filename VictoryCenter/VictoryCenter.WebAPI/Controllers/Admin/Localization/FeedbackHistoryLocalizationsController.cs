@@ -1,14 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.FeedbackHistories.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.FeedbackHistories.Delete;
 using VictoryCenter.BLL.Commands.Admin.Localization.FeedbackHistories.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.FeedbackHistories;
 using VictoryCenter.BLL.Queries.Admin.Localization.FeedbackHistories.GetByEntityId;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.FeedbackHistoryResourceType)]
+[RequireContentLock(ContentLockConstants.FeedbackHistoryResourceType)]
 public class FeedbackHistoryLocalizationsController : AuthorizedApiController
 {
     [HttpGet("entityId/{entityId:long}")]

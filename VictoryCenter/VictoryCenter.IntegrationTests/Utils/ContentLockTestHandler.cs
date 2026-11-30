@@ -1,7 +1,15 @@
+using System.Reflection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ActionConstraints;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Template;
 using Microsoft.Extensions.DependencyInjection;
 using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.DTOs.Concurrency.WebSocket;
 using VictoryCenter.BLL.Interfaces.Concurrency;
+using VictoryCenter.WebAPI.Filters;
 
 namespace VictoryCenter.IntegrationTests.Utils;
 
@@ -9,76 +17,19 @@ public sealed class ContentLockTestHandler : DelegatingHandler
 {
     private const string TestAdminEmail = "testadmin@victorycenter.com";
 
-    private static readonly IReadOnlyDictionary<string, string> ResourceTypes =
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["CompanyProfile"] = ContentLockConstants.CompanyProfileResourceType,
-            ["CorrespondentBankDetails"] = ContentLockConstants.CorrespondentBankDetailsResourceType,
-            ["EventNewsCategories"] = ContentLockConstants.EventNewsCategoryResourceType,
-            ["EventsPage"] = ContentLockConstants.EventsPageResourceType,
-            ["Faq"] = ContentLockConstants.FaqQuestionResourceType,
-            ["FeedbackHistories"] = ContentLockConstants.FeedbackHistoryResourceType,
-            ["FeedbackReviews"] = ContentLockConstants.FeedbackReviewResourceType,
-            ["ForeignBankDetails"] = ContentLockConstants.ForeignBankDetailsResourceType,
-            ["HippotherapyLandingPage"] = ContentLockConstants.HippotherapyLandingPageResourceType,
-            ["HippotherapyPage"] = ContentLockConstants.HippotherapyLandingPageResourceType,
-            ["HippotherapyProgramCategories"] = ContentLockConstants.HippotherapyProgramCategoryResourceType,
-            ["HippotherapyPrograms"] = ContentLockConstants.HippotherapyProgramResourceType,
-            ["History"] = ContentLockConstants.HistoryResourceType,
-            ["Image"] = ContentLockConstants.ImageResourceType,
-            ["MainPage"] = ContentLockConstants.MainPageResourceType,
-            ["LocalizationLanguage"] = ContentLockConstants.LocalizationLanguageResourceType,
-            ["Partners"] = ContentLockConstants.PartnerSectionResourceType,
-            ["PartnerSectionLocalizations"] = ContentLockConstants.PartnerSectionResourceType,
-            ["PartnersPageBannerLocalizations"] = ContentLockConstants.PartnerSectionResourceType,
-            ["PdfReports"] = ContentLockConstants.ReportDataResourceType,
-            ["PdfSection"] = ContentLockConstants.ReportDataResourceType,
-            ["PdfSectionLocalizations"] = ContentLockConstants.ReportDataResourceType,
-            ["Report"] = ContentLockConstants.ReportDataResourceType,
-            ["ReportFundsExpendituresCategories"] = ContentLockConstants.ReportDataResourceType,
-            ["ReportFundsExpendituresCategoryLocalizations"] = ContentLockConstants.ReportDataResourceType,
-            ["ReportFundsExpendituresPublish"] = ContentLockConstants.ReportDataResourceType,
-            ["ReportFundsExpendituresRecords"] = ContentLockConstants.ReportDataResourceType,
-            ["ReportFundsExpendituresSettings"] = ContentLockConstants.ReportDataResourceType,
-            ["ReportFundsExpendituresSettingsLocalizations"] = ContentLockConstants.ReportDataResourceType,
-            ["ReportProgramExpendituresRecords"] = ContentLockConstants.ReportDataResourceType,
-            ["SupportOptions"] = ContentLockConstants.SupportOptionsResourceType,
-            ["TeamCategories"] = ContentLockConstants.TeamCategoryResourceType,
-            ["TeamCategoryLocalizations"] = ContentLockConstants.TeamCategoryResourceType,
-            ["TeamMembers"] = ContentLockConstants.TeamMemberResourceType,
-            ["TeamMemberLocalizations"] = ContentLockConstants.TeamMemberResourceType,
-            ["UahBankDetails"] = ContentLockConstants.UahBankDetailsResourceType,
-            ["VideoReviews"] = ContentLockConstants.VideoReviewResourceType,
-            ["VideoReviewLocalizations"] = ContentLockConstants.VideoReviewResourceType,
-            ["WhoWeAre"] = ContentLockConstants.WhoWeAreContentResourceType,
-            ["WhoWeAreContentLocalizations"] = ContentLockConstants.WhoWeAreContentResourceType,
-            ["EventNewsCategoryLocalizations"] = ContentLockConstants.EventNewsCategoryResourceType,
-            ["EventsIntroSectionLocalizations"] = ContentLockConstants.EventsPageResourceType,
-            ["FaqQuestionLocalizations"] = ContentLockConstants.FaqQuestionResourceType,
-            ["FeedbackHistoryLocalizations"] = ContentLockConstants.FeedbackHistoryResourceType,
-            ["FeedbackReviewLocalizations"] = ContentLockConstants.FeedbackReviewResourceType,
-            ["HippotherapyLandingPageAdvantagesSectionLocalizations"] = ContentLockConstants.HippotherapyLandingPageResourceType,
-            ["HippotherapyLandingPageAnalysisSectionLocalizations"] = ContentLockConstants.HippotherapyLandingPageResourceType,
-            ["HippotherapyLandingPageAnotherQuoteSectionLocalizations"] = ContentLockConstants.HippotherapyLandingPageResourceType,
-            ["HippotherapyLandingPageDescriptionSectionLocalizations"] = ContentLockConstants.HippotherapyLandingPageResourceType,
-            ["HippotherapyLandingPageEthicsSectionLocalizations"] = ContentLockConstants.HippotherapyLandingPageResourceType,
-            ["HippotherapyLandingPageHippoventionCenterSectionLocalizations"] = ContentLockConstants.HippotherapyLandingPageResourceType,
-            ["HippotherapyLandingPageHippoventionSectionLocalizations"] = ContentLockConstants.HippotherapyLandingPageResourceType,
-            ["HippotherapyLandingPageIntroSectionLocalizations"] = ContentLockConstants.HippotherapyLandingPageResourceType,
-            ["HippotherapyLandingPageParticipantsSectionLocalizations"] = ContentLockConstants.HippotherapyLandingPageResourceType,
-            ["HippotherapyLandingPageQuoteSectionLocalizations"] = ContentLockConstants.HippotherapyLandingPageResourceType,
-            ["HippotherapyLandingPageScientificReferencesSectionLocalizations"] = ContentLockConstants.HippotherapyLandingPageResourceType,
-            ["HippotherapyProgramCategoryLocalizations"] = ContentLockConstants.HippotherapyProgramCategoryResourceType,
-            ["HippotherapyProgramLocalizations"] = ContentLockConstants.HippotherapyProgramResourceType,
-            ["HistoryLocalizations"] = ContentLockConstants.HistoryResourceType,
-            ["MainPageLocalizations"] = ContentLockConstants.MainPageResourceType,
-        };
-
     private readonly IContentLockManager _lockManager;
+    private readonly IReadOnlyList<ProtectedAction> _protectedActions;
 
     public ContentLockTestHandler(IServiceProvider serviceProvider)
     {
         _lockManager = serviceProvider.GetRequiredService<IContentLockManager>();
+        var actionDescriptors = serviceProvider.GetRequiredService<IActionDescriptorCollectionProvider>();
+        _protectedActions = actionDescriptors.ActionDescriptors.Items
+            .OfType<ControllerActionDescriptor>()
+            .Select(CreateProtectedAction)
+            .Where(action => action is not null)
+            .Select(action => action!)
+            .ToArray();
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(
@@ -87,8 +38,9 @@ public sealed class ContentLockTestHandler : DelegatingHandler
     {
         if (!IsWriteRequest(request.Method)
             || request.Headers.Contains(ContentLockConstants.LockIdHeader)
+            || request.Headers.Contains(ContentLockConstants.ConnectionIdHeader)
             || request.RequestUri is null
-            || !TryGetResource(request.RequestUri, out var resource))
+            || !TryGetResource(request.RequestUri, request.Method, out var resource))
         {
             return await base.SendAsync(request, cancellationToken);
         }
@@ -112,48 +64,80 @@ public sealed class ContentLockTestHandler : DelegatingHandler
         }
     }
 
+    private static ProtectedAction? CreateProtectedAction(ControllerActionDescriptor descriptor)
+    {
+        var attribute = descriptor.MethodInfo.GetCustomAttribute<RequireContentLockAttribute>()
+                       ?? descriptor.ControllerTypeInfo.GetCustomAttribute<RequireContentLockAttribute>();
+        if (attribute?.Arguments is not [string resourceType, string routeValueName, long fixedResourceId]
+            || string.IsNullOrWhiteSpace(descriptor.AttributeRouteInfo?.Template))
+        {
+            return null;
+        }
+
+        var httpMethods = descriptor.ActionConstraints?
+            .OfType<HttpMethodActionConstraint>()
+            .SelectMany(constraint => constraint.HttpMethods)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
+        var matcher = new TemplateMatcher(
+            TemplateParser.Parse(descriptor.AttributeRouteInfo.Template),
+            new RouteValueDictionary());
+
+        return new ProtectedAction(matcher, httpMethods, resourceType, routeValueName, fixedResourceId);
+    }
+
     private static bool IsWriteRequest(HttpMethod method)
         => method == HttpMethod.Post
            || method == HttpMethod.Put
            || method == HttpMethod.Delete
            || method.Method.Equals("PATCH", StringComparison.OrdinalIgnoreCase);
 
-    private static bool TryGetResource(Uri uri, out ContentLockResourceDto resource)
+    private bool TryGetResource(Uri uri, HttpMethod method, out ContentLockResourceDto resource)
     {
-        var path = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (path.Length >= 2
-            && string.Equals(path[0], "api", StringComparison.OrdinalIgnoreCase)
-            && !path.Contains("preview-ticket", StringComparer.OrdinalIgnoreCase))
+        var path = new PathString(uri.AbsolutePath);
+        foreach (var action in _protectedActions)
         {
-            if (string.Equals(path[1], "EventNews", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(path[1], "EventNewsLocalizations", StringComparison.OrdinalIgnoreCase))
+            if (action.HttpMethods.Count > 0 && !action.HttpMethods.Contains(method.Method))
             {
-                if (path.Length >= 3 && long.TryParse(path[2], out var eventNewsId) && eventNewsId > 0)
+                continue;
+            }
+
+            var routeValues = new RouteValueDictionary();
+            if (!action.Matcher.TryMatch(path, routeValues))
+            {
+                continue;
+            }
+
+            var resourceId = action.FixedResourceId;
+            if (!string.IsNullOrEmpty(action.RouteValueName))
+            {
+                if (!routeValues.TryGetValue(action.RouteValueName, out var value)
+                    || !long.TryParse(value?.ToString(), out resourceId))
                 {
-                    resource = new ContentLockResourceDto
-                    {
-                        ResourceType = ContentLockConstants.EventNewsResourceType,
-                        ResourceId = eventNewsId,
-                    };
-                    return true;
+                    continue;
                 }
-
-                resource = default!;
-                return false;
             }
 
-            if (ResourceTypes.TryGetValue(path[1], out var resourceType))
+            if (resourceId <= 0)
             {
-                resource = new ContentLockResourceDto
-                {
-                    ResourceType = resourceType,
-                    ResourceId = 1,
-                };
-                return true;
+                continue;
             }
+
+            resource = new ContentLockResourceDto
+            {
+                ResourceType = action.ResourceType,
+                ResourceId = resourceId,
+            };
+            return true;
         }
 
         resource = default!;
         return false;
     }
+
+    private sealed record ProtectedAction(
+        TemplateMatcher Matcher,
+        HashSet<string> HttpMethods,
+        string ResourceType,
+        string RouteValueName,
+        long FixedResourceId);
 }

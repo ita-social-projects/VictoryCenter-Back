@@ -1,14 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyLandingPageAnalysisSection.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyLandingPageAnalysisSection.Delete;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyLandingPageAnalysisSection.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.HippotherapyLandingPageAnalysisSection;
 using VictoryCenter.BLL.Queries.Admin.Localization.HippotherapyLandingPageAnalysisSection.GetByEntityId;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.HippotherapyLandingPageResourceType)]
+[RequireContentLock(ContentLockConstants.HippotherapyLandingPageResourceType)]
 public class HippotherapyLandingPageAnalysisSectionLocalizationsController : AuthorizedApiController
 {
     [HttpGet("{entityId:long}")]

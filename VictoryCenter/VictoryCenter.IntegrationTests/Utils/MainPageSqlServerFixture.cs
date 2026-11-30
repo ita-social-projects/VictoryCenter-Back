@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 using VictoryCenter.BLL.DTOs.Admin.MainPages;
 using VictoryCenter.DAL.Data;
+using VictoryCenter.IntegrationTests.Utils.DbFixture;
 using Xunit.Sdk;
 
 namespace VictoryCenter.IntegrationTests.Utils;

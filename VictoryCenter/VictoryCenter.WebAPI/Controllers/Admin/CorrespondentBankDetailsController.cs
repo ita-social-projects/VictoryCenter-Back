@@ -1,13 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Donate.CorrespondentBankDetails.Create;
 using VictoryCenter.BLL.Commands.Admin.Donate.CorrespondentBankDetails.Delete;
 using VictoryCenter.BLL.Commands.Admin.Donate.CorrespondentBankDetails.Update;
 using VictoryCenter.BLL.DTOs.Admin.Donate.CorrespondentBankDetails;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.CorrespondentBankDetailsResourceType)]
+[RequireContentLock(ContentLockConstants.CorrespondentBankDetailsResourceType)]
 public class CorrespondentBankDetailsController : AuthorizedApiController
 {
     [HttpPost]

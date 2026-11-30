@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Partners.Create;
 using VictoryCenter.BLL.Commands.Admin.Partners.Delete;
 using VictoryCenter.BLL.Commands.Admin.Partners.ReorderPartners;
@@ -8,11 +9,12 @@ using VictoryCenter.BLL.Commands.Admin.Partners.UpdateSection;
 using VictoryCenter.BLL.DTOs.Admin.Partners;
 using VictoryCenter.BLL.Queries.Admin.Partners.GetBanner;
 using VictoryCenter.BLL.Queries.Admin.Partners.GetPartnerSections;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.PartnerSectionResourceType)]
+[RequireContentLock(ContentLockConstants.PartnerSectionResourceType)]
 public class PartnersController : AuthorizedApiController
 {
     [HttpGet("sections")]

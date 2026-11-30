@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.ReportMediaSettings.UpdateReportMediaSettings;
 using VictoryCenter.BLL.DTOs.Admin.ReportMediaSettings;
 using VictoryCenter.BLL.Queries.Admin.ReportMediaSettings.GetAll;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.ReportDataResourceType)]
+[RequireContentLock(ContentLockConstants.ReportDataResourceType)]
 public class ReportController : AuthorizedApiController
 {
     [HttpGet("report")]

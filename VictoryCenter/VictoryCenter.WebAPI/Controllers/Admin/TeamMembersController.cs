@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.TeamMembers.Create;
 using VictoryCenter.BLL.Commands.Admin.TeamMembers.Delete;
 using VictoryCenter.BLL.Commands.Admin.TeamMembers.Reorder;
@@ -8,11 +9,12 @@ using VictoryCenter.BLL.DTOs.Common;
 using VictoryCenter.BLL.Queries.Admin.TeamMembers.GetByFilters;
 using VictoryCenter.BLL.Queries.Admin.TeamMembers.GetById;
 using VictoryCenter.BLL.Queries.Admin.TeamMembers.Search;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.TeamMemberResourceType)]
+[RequireContentLock(ContentLockConstants.TeamMemberResourceType)]
 public class TeamMembersController : AuthorizedApiController
 {
     [HttpGet]

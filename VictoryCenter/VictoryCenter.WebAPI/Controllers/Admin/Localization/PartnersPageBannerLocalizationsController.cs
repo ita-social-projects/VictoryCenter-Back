@@ -1,14 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.PartnersPageBanner.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.PartnersPageBanner.Delete;
 using VictoryCenter.BLL.Commands.Admin.Localization.PartnersPageBanner.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.PartnersPageBanner;
 using VictoryCenter.BLL.Queries.Admin.Localization.PartnersPageBanner.GetByLanguageId;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.PartnerSectionResourceType)]
+[RequireContentLock(ContentLockConstants.PartnerSectionResourceType)]
 public class PartnersPageBannerLocalizationsController : AuthorizedApiController
 {
     [HttpGet("{entityId:long}/{languageId:long}")]

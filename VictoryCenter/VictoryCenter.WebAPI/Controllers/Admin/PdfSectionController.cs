@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.PdfSection.Update;
 using VictoryCenter.BLL.DTOs.Admin.PdfSection;
 using VictoryCenter.BLL.Queries.Admin.PdfSection.Get;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.ReportDataResourceType)]
+[RequireContentLock(ContentLockConstants.ReportDataResourceType)]
 public class PdfSectionController : AuthorizedApiController
 {
     [HttpGet("pdf-section")]

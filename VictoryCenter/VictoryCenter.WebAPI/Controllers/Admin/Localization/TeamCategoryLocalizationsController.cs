@@ -1,13 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.TeamCategories.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.TeamCategories.Delete;
 using VictoryCenter.BLL.Commands.Admin.Localization.TeamCategories.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.TeamCategories;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.TeamCategoryResourceType)]
+[RequireContentLock(ContentLockConstants.TeamCategoryResourceType)]
 public class TeamCategoryLocalizationsController : AuthorizedApiController
 {
     [HttpPost]

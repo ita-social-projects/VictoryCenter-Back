@@ -1,13 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.EventsPage.Update;
 using VictoryCenter.BLL.DTOs.Admin.EventsPage;
 using VictoryCenter.BLL.Queries.Admin.EventsPage.Get;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
 [Route("api/EventsPage")]
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.EventsPageResourceType)]
+[RequireContentLock(ContentLockConstants.EventsPageResourceType)]
 public class EventsPageController : AuthorizedApiController
 {
     [HttpGet]

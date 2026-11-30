@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.FaqQuestions.Create;
 using VictoryCenter.BLL.Commands.Admin.FaqQuestions.Delete;
 using VictoryCenter.BLL.Commands.Admin.FaqQuestions.Reorder;
@@ -10,11 +11,12 @@ using VictoryCenter.BLL.Queries.Admin.FaqQuestions.GetByFilters;
 using VictoryCenter.BLL.Queries.Admin.FaqQuestions.GetById;
 using VictoryCenter.BLL.Queries.Admin.FaqQuestions.Search;
 using VictoryCenter.BLL.Queries.Admin.VisitorPages.GetAll;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.FaqQuestionResourceType)]
+[RequireContentLock(ContentLockConstants.FaqQuestionResourceType)]
 public class FaqController : AuthorizedApiController
 {
     [HttpGet("pages")]

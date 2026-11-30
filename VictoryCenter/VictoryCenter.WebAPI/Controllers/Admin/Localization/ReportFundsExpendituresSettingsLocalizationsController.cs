@@ -1,13 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.ReportFundsExpendituresSettings.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.ReportFundsExpendituresSettings.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.ReportFundsExpendituresSettings;
 using VictoryCenter.BLL.Queries.Admin.Localization.ReportFundsExpendituresSettings.GetByEntityId;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.ReportDataResourceType)]
+[RequireContentLock(ContentLockConstants.ReportDataResourceType)]
 public class ReportFundsExpendituresSettingsLocalizationsController : AuthorizedApiController
 {
     [HttpGet("{entityId:long}")]

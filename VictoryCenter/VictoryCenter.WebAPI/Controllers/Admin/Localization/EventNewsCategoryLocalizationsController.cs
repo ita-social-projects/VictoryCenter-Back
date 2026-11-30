@@ -1,14 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.EventNewsCategories.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.EventNewsCategories.Delete;
 using VictoryCenter.BLL.Commands.Admin.Localization.EventNewsCategories.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.EventNewsCategories;
 using VictoryCenter.BLL.Queries.Admin.Localization.EventNewsCategories.GetByEntityId;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.EventNewsCategoryResourceType)]
+[RequireContentLock(ContentLockConstants.EventNewsCategoryResourceType)]
 public class EventNewsCategoryLocalizationsController : AuthorizedApiController
 {
     [HttpGet("entityId/{entityId:long}")]

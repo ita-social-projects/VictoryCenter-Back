@@ -1,14 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.TeamCategories.Create;
 using VictoryCenter.BLL.Commands.Admin.TeamCategories.Delete;
 using VictoryCenter.BLL.Commands.Admin.TeamCategories.Update;
 using VictoryCenter.BLL.DTOs.Admin.TeamCategories;
 using VictoryCenter.BLL.Queries.Admin.TeamCategories.GetAll;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.TeamCategoryResourceType)]
+[RequireContentLock(ContentLockConstants.TeamCategoryResourceType)]
 public class TeamCategoriesController : AuthorizedApiController
 {
     [HttpGet]

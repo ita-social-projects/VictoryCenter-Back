@@ -1,14 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.WhoWeAre.Update;
 using VictoryCenter.BLL.DTOs.Admin.WhoWeAreContent;
 using VictoryCenter.BLL.Queries.Admin.WhoWeAreSections.GetByType;
 using VictoryCenter.BLL.Queries.Admin.WhoWeAreSections.GetPreviews;
 using VictoryCenter.DAL.Enums;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.WhoWeAreContentResourceType)]
+[RequireContentLock(ContentLockConstants.WhoWeAreContentResourceType)]
 public class WhoWeAreController : AuthorizedApiController
 {
     [HttpPut("{sectionType}")]

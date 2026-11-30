@@ -1,14 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.ReportFundsExpendituresCategories.Create;
 using VictoryCenter.BLL.Commands.Admin.ReportFundsExpendituresCategories.Delete;
 using VictoryCenter.BLL.Commands.Admin.ReportFundsExpendituresCategories.Update;
 using VictoryCenter.BLL.DTOs.Admin.ReportFundsExpendituresCategories;
 using VictoryCenter.BLL.Queries.Admin.ReportFundsExpendituresCategories.GetAll;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
-[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.ReportDataResourceType)]
+[RequireContentLock(ContentLockConstants.ReportDataResourceType)]
 public class ReportFundsExpendituresCategoriesController : AuthorizedApiController
 {
     [HttpGet]
