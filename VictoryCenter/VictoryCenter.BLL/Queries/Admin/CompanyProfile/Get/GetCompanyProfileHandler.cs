@@ -8,7 +8,7 @@ using VictoryCenter.BLL.DTOs.Admin.CompanyProfiles;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
 
-namespace VictoryCenter.BLL.Queries.Public.CompanyProfile.Get;
+namespace VictoryCenter.BLL.Queries.Admin.CompanyProfile.Get;
 
 public class GetCompanyProfileHandler : IRequestHandler<GetCompanyProfileQuery, Result<CompanyProfileDto>>
 {
