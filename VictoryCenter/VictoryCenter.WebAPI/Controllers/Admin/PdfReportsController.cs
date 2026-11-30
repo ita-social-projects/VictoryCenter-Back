@@ -20,6 +20,7 @@ namespace VictoryCenter.WebAPI.Controllers.Admin;
 public class PdfReportsController : AuthorizedApiController
 {
     [HttpPost]
+    [VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.ReportDataResourceType)]
     [ProducesResponseType(typeof(PdfReportDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreatePdfReport([FromForm] CreatePdfReportDto request)
@@ -74,6 +75,7 @@ public class PdfReportsController : AuthorizedApiController
     }
 
     [HttpPut("{id}")]
+    [VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.ReportDataResourceType)]
     [ProducesResponseType(typeof(PdfReportDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -83,6 +85,7 @@ public class PdfReportsController : AuthorizedApiController
     }
 
     [HttpDelete("{id}")]
+    [VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.ReportDataResourceType)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeletePdfReport(long id)
@@ -91,6 +94,7 @@ public class PdfReportsController : AuthorizedApiController
     }
 
     [HttpPut("reorder")]
+    [VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.ReportDataResourceType)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

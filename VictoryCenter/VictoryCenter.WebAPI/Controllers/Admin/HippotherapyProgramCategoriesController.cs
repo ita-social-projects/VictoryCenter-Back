@@ -8,6 +8,7 @@ using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.HippotherapyProgramCategoryResourceType)]
 public class HippotherapyProgramCategoriesController : AuthorizedApiController
 {
     [HttpPost]

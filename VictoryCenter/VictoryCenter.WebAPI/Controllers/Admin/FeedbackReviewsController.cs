@@ -12,6 +12,7 @@ using VictoryCenter.BLL.Commands.Admin.FeedbackReviews.Reorder;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.FeedbackReviewResourceType)]
 public class FeedbackReviewsController : AuthorizedApiController
 {
     [HttpGet]

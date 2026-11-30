@@ -12,6 +12,7 @@ using VictoryCenter.BLL.Commands.Admin.FeedbackHistories.Reorder;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.FeedbackHistoryResourceType)]
 public class FeedbackHistoriesController : AuthorizedApiController
 {
     [HttpGet]

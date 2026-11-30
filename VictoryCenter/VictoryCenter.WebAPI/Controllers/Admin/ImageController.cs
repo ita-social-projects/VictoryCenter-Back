@@ -12,6 +12,7 @@ using VictoryCenter.WebAPI.Extensions;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.ImageResourceType)]
 public class ImageController : AuthorizedApiController
 {
     [HttpPost]

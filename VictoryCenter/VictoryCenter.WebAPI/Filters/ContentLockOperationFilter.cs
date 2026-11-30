@@ -8,7 +8,13 @@ public sealed class ContentLockOperationFilter : IOperationFilter
 {
     public void Apply(OpenApiOperation operation, OperationFilterContext context)
     {
-        if (!context.MethodInfo.GetCustomAttributes(true).OfType<RequireContentLockAttribute>().Any())
+        var requiresContentLock = context.ApiDescription.HttpMethod is "POST" or "PUT" or "PATCH" or "DELETE"
+                                  && (context.MethodInfo.GetCustomAttributes(true).OfType<RequireContentLockAttribute>().Any()
+                                      || context.MethodInfo.DeclaringType?
+                                          .GetCustomAttributes(true)
+                                          .OfType<RequireContentLockAttribute>()
+                                          .Any() == true);
+        if (!requiresContentLock)
         {
             return;
         }
@@ -22,6 +28,12 @@ public sealed class ContentLockOperationFilter : IOperationFilter
             operation,
             ContentLockConstants.ConnectionIdHeader,
             "Active SignalR connection id that owns the lock. Required when ContentLock:EnforcementEnabled is true.");
+        operation.Responses.TryAdd(
+            StatusCodes.Status423Locked.ToString(),
+            new OpenApiResponse
+            {
+                Description = "A valid content lock is required, or the lock belongs to another connection."
+            });
     }
 
     private static void AddHeader(OpenApiOperation operation, string name, string description)

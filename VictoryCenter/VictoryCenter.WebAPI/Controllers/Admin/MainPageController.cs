@@ -11,6 +11,7 @@ using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[VictoryCenter.WebAPI.Filters.RequireContentLock(VictoryCenter.BLL.Constants.ContentLockConstants.MainPageResourceType)]
 public class MainPageController : AuthorizedApiController
 {
     [HttpGet("admin")]
