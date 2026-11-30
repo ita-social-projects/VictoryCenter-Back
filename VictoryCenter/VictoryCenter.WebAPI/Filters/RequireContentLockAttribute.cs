@@ -74,7 +74,7 @@ public sealed class RequireContentLockFilter : IAsyncActionFilter
 
         if (!TryGetResource(context, out var resource))
         {
-            if (_options.EnforcementEnabled)
+            if (_options.EnforcementEnabled && !HasNonPositiveRouteId(context))
             {
                 context.Result = LockedResult(context.HttpContext);
                 return;
@@ -159,6 +159,11 @@ public sealed class RequireContentLockFilter : IAsyncActionFilter
         };
         return _resourcePolicy.IsSupported(resource);
     }
+
+    private bool HasNonPositiveRouteId(ActionContext context)
+        => !string.IsNullOrEmpty(_routeValueName)
+           && long.TryParse(context.RouteData.Values.GetValueOrDefault(_routeValueName)?.ToString(), out var routeId)
+           && routeId <= 0;
 
     private bool TryGetSession(
         ActionContext context,
