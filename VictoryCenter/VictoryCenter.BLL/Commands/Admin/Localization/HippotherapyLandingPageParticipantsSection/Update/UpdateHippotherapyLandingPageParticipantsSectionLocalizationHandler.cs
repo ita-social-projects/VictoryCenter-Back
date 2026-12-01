@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -55,7 +56,8 @@ public class UpdateHippotherapyLandingPageParticipantsSectionLocalizationHandler
                     NotFoundErrors.NotFound(request.EntityId, typeof(HippotherapyLandingPageParticipantsSectionEntity)));
             }
 
-            using var transaction = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             var entity = _mapper.Map<HippotherapyLandingPageParticipantsSectionLocalization>(dto);
             entity.EntityId = request.EntityId;
@@ -68,7 +70,7 @@ public class UpdateHippotherapyLandingPageParticipantsSectionLocalizationHandler
                 return Result.Fail<HippotherapyLandingPageParticipantsSectionLocalizationDto>(cardsResult.Errors);
             }
 
-            transaction.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             var responseDto = _mapper.Map<HippotherapyLandingPageParticipantsSectionLocalizationDto>(result);
             responseDto.Cards = cardsResult.Value;

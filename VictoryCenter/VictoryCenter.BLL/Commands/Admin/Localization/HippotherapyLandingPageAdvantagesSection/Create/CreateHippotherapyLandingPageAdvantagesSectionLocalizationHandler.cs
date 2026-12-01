@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -55,7 +56,8 @@ public class CreateHippotherapyLandingPageAdvantagesSectionLocalizationHandler
                     NotFoundErrors.NotFound(dto.EntityId, typeof(HippotherapyLandingPageAdvantagesSectionEntity)));
             }
 
-            using var transaction = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             var entity = _mapper.Map<HippotherapyLandingPageAdvantagesSectionLocalization>(dto);
             var result = await _localizationService.CreateEntityLocalizationAsync(entity);
@@ -66,7 +68,7 @@ public class CreateHippotherapyLandingPageAdvantagesSectionLocalizationHandler
                 return Result.Fail<HippotherapyLandingPageAdvantagesSectionLocalizationDto>(cardsResult.Errors);
             }
 
-            transaction.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             var responseDto = _mapper.Map<HippotherapyLandingPageAdvantagesSectionLocalizationDto>(result);
             responseDto.Cards = cardsResult.Value;

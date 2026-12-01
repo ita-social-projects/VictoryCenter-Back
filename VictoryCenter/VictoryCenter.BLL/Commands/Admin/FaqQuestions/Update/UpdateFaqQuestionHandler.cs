@@ -1,4 +1,4 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -55,7 +55,8 @@ public class UpdateFaqQuestionHandler : IRequestHandler<UpdateFaqQuestionCommand
                 return Result.Fail<FaqQuestionDto>(NotFoundErrors.NotFound(request.Id, typeof(FaqQuestion)));
             }
 
-            using (TransactionScope scope = _repositoryWrapper.BeginTransaction())
+            await using (var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken))
             {
                 int affectedRows = 0;
                 SetTranslationsToOutdated(request, entityToUpdate);
@@ -124,7 +125,7 @@ public class UpdateFaqQuestionHandler : IRequestHandler<UpdateFaqQuestionCommand
                                 .ThenInclude(l => l.Language),
                         });
 
-                    scope.Complete();
+                    await transaction.CommitAsync(cancellationToken);
                     FaqQuestionDto? resultDto = _mapper.Map<FaqQuestion, FaqQuestionDto>(resultEntity!);
                     return Result.Ok(resultDto);
                 }

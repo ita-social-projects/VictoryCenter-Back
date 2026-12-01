@@ -1,13 +1,14 @@
+using System.Data;
 using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.Constants;
+using VictoryCenter.BLL.Errors;
 using VictoryCenter.BLL.Exceptions.ReorderExceptions;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
-using VictoryCenter.BLL.Errors;
 
 namespace VictoryCenter.BLL.Commands.Admin.ImpactStatistics.ReorderMetrics;
 
@@ -33,7 +34,8 @@ public class ReorderMetricsHandler : IRequestHandler<ReorderMetricsCommand, Resu
             var orderedIds = request.ReorderDto.OrderedIds;
             var statisticId = request.ReorderDto.StatisticId;
 
-            using var transaction = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             var metrics = (await _repositoryWrapper.MetricRepository.GetAllAsync(new QueryOptions<Metric>
             {
@@ -71,7 +73,7 @@ public class ReorderMetricsHandler : IRequestHandler<ReorderMetricsCommand, Resu
             }
 
             await _repositoryWrapper.SaveChangesAsync();
-            transaction.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             return Result.Ok();
         }

@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -5,12 +6,12 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.DTOs.Admin.CompanyProfiles;
+using VictoryCenter.BLL.Errors;
 using VictoryCenter.BLL.Interfaces.Localization;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Entities.Localization;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
-using VictoryCenter.BLL.Errors;
 
 namespace VictoryCenter.BLL.Commands.Admin.CompanyProfile.Create;
 
@@ -49,7 +50,8 @@ public class CreateCompanyProfileHandler : IRequestHandler<CreateCompanyProfileC
 
             var entity = _mapper.Map<DAL.Entities.CompanyProfile>(request.CreateCompanyProfileDto);
 
-            using (var scope = _repositoryWrapper.BeginTransaction())
+            await using (var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken))
             {
                 await _repositoryWrapper.CompanyProfileRepository.CreateAsync(entity);
 
@@ -74,7 +76,7 @@ public class CreateCompanyProfileHandler : IRequestHandler<CreateCompanyProfileC
 
                 await _repositoryWrapper.SaveChangesAsync();
 
-                scope.Complete();
+                await transaction.CommitAsync(cancellationToken);
             }
 
             var created = await _repositoryWrapper.CompanyProfileRepository.GetFirstOrDefaultAsync(new QueryOptions<DAL.Entities.CompanyProfile>
