@@ -1,0 +1,357 @@
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using VictoryCenter.DAL.Data;
+using VictoryCenter.DAL.Entities;
+using VictoryCenter.DAL.Enums;
+using VictoryCenter.IntegrationTests.StorageLifecycle;
+
+namespace VictoryCenter.IntegrationTests.Migrations;
+
+public class MakeMetricKindStoredMigrationTests : IAsyncLifetime
+{
+    private const string DatabasePrefix = "VictoryCenter_MetricKindStoredMigrationTests_";
+    private const string PreviousMigration = "_AddMetricKind";
+    private const string TargetMigration = "_MakeMetricKindStored";
+
+    // Values of the legacy Type column.
+    private const int Partners = 0;
+    private const int Programs = 1;
+    private const int Raised = 2;
+    private const int TherapyHours = 3;
+
+    private readonly string _databaseName = DatabasePrefix + Guid.NewGuid().ToString("N");
+    private string _connectionString = null!;
+    private DbContextOptions<VictoryCenterDbContext> _databaseOptions = null!;
+    private string _previous = null!;
+    private string _target = null!;
+
+    public async Task InitializeAsync()
+    {
+        _connectionString = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable(StorageSqlServerFactAttribute.ConnectionVariable))
+        {
+            InitialCatalog = _databaseName,
+            ConnectTimeout = 10
+        }.ConnectionString;
+        _databaseOptions = new DbContextOptionsBuilder<VictoryCenterDbContext>()
+            .UseSqlServer(_connectionString, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "entity_framework"))
+            .Options;
+
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(StorageSqlServerFactAttribute.ConnectionVariable)))
+        {
+            return;
+        }
+
+        await using var context = Context();
+        var migrations = context.Database.GetMigrations().ToArray();
+        _previous = migrations.Single(migration => migration.EndsWith(PreviousMigration, StringComparison.Ordinal));
+        _target = migrations.Single(migration => migration.EndsWith(TargetMigration, StringComparison.Ordinal));
+        await context.GetService<IMigrator>().MigrateAsync(_previous);
+    }
+
+    [StorageSqlServerFact]
+    public async Task Up_StoresKindAndKeepsType()
+    {
+        var ids = await SeedStatisticAsync(TherapyHours, Raised, Partners, Programs);
+
+        await MigrateAsync(_target);
+
+        Assert.Equal(new[] { 0, 1, 0, 0 }, await GetValuesAsync("Kind", ids));
+        Assert.Equal(new[] { TherapyHours, Raised, Partners, Programs }, await GetValuesAsync("Type", ids));
+        Assert.False(await IsKindComputedAsync());
+    }
+
+    [StorageSqlServerFact]
+    public async Task UpAndDown_PreserveMetricDataAndLocalizations()
+    {
+        var ids = await SeedStatisticAsync(TherapyHours, Raised, Partners, Programs);
+        await SetNonDefaultMetricDataAsync(ids);
+        var before = await SnapshotAsync();
+        Assert.Equal(8, before.Length); // 4 metrics and 4 localizations, so the comparison cannot pass vacuously.
+
+        await MigrateAsync(_target);
+        var afterUp = await SnapshotAsync();
+
+        await MigrateAsync(_previous);
+        var afterDown = await SnapshotAsync();
+
+        Assert.Equal(before, afterUp);
+        Assert.Equal(before, afterDown);
+        Assert.True(await IsKindComputedAsync());
+    }
+
+    [StorageSqlServerFact]
+    public async Task CurrentModel_InsertsMetricsWithoutType()
+    {
+        var statisticId = await GetStatisticIdAsync((await SeedStatisticAsync(Partners))[0]);
+        await MigrateAsync(_target);
+
+        var id = await InsertWithCurrentModelAsync(statisticId, MetricKind.RaisedFunds);
+
+        Assert.Equal(new[] { 1 }, await GetValuesAsync("Kind", [id]));
+        Assert.Equal(new[] { 0 }, await GetValuesAsync("Type", [id]));
+    }
+
+    [StorageSqlServerFact]
+    public async Task Down_SetsTypeSoThatComputedKindKeepsSavedKinds()
+    {
+        var ids = await SeedStatisticAsync(Partners, Raised, Programs);
+        var statisticId = await GetStatisticIdAsync(ids[0]);
+        await MigrateAsync(_target);
+
+        // Kinds saved by the current backend: a swap and a new RaisedFunds metric, none of which update Type.
+        await using (var context = Context())
+        {
+            await context.Database.ExecuteSqlRawAsync("UPDATE Metrics SET Kind = 1 WHERE Id = {0}", ids[0]);
+            await context.Database.ExecuteSqlRawAsync("UPDATE Metrics SET Kind = 0 WHERE Id = {0}", ids[1]);
+        }
+
+        var insertedId = await InsertWithCurrentModelAsync(statisticId, MetricKind.RaisedFunds);
+
+        await MigrateAsync(_previous);
+
+        long[] all = [.. ids, insertedId];
+        Assert.Equal(new[] { 1, 0, 0, 1 }, await GetValuesAsync("Kind", all));
+        Assert.Equal(new[] { Raised, Partners, Programs, Raised }, await GetValuesAsync("Type", all));
+    }
+
+    [StorageSqlServerFact]
+    public async Task PreviousBackendModel_CanReadInsertAndUpdateMetricsAfterUp()
+    {
+        var ids = await SeedStatisticAsync(Partners, Raised);
+        var statisticId = await GetStatisticIdAsync(ids[0]);
+        await MigrateAsync(_target);
+
+        await using (var previous = PreviousContext())
+        {
+            var metrics = await previous.Metrics.Where(m => m.StatisticId == statisticId).OrderBy(m => m.Priority).ToListAsync();
+            Assert.Equal([MetricKind.Standard, MetricKind.RaisedFunds], metrics.Select(m => m.Kind));
+
+            metrics[1].Value = 777;
+            var inserted = new PreviousMetric
+            {
+                StatisticId = statisticId,
+                Name = "Inserted by previous backend",
+                Value = 5,
+                Priority = 20,
+                CreatedAt = DateTimeOffset.UtcNow,
+            };
+            previous.Metrics.Add(inserted);
+            previous.Entry(inserted).Property("Type").CurrentValue = Programs;
+            await previous.SaveChangesAsync();
+        }
+
+        await using (var context = Context())
+        {
+            var metrics = await context.Metrics.AsNoTracking()
+                .Where(m => m.StatisticId == statisticId)
+                .OrderBy(m => m.Priority)
+                .ToListAsync();
+            Assert.Equal([MetricKind.Standard, MetricKind.RaisedFunds, MetricKind.Standard], metrics.Select(m => m.Kind));
+            Assert.Equal(777, metrics[1].Value);
+            Assert.Equal("Inserted by previous backend", metrics[2].Name);
+        }
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(StorageSqlServerFactAttribute.ConnectionVariable)))
+        {
+            return;
+        }
+
+        await using var context = Context();
+        var target = new SqlConnectionStringBuilder(context.Database.GetConnectionString());
+        if (target.InitialCatalog != _databaseName || !_databaseName.StartsWith(DatabasePrefix, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Refusing to delete a database outside the generated test database name.");
+        }
+
+        await context.Database.EnsureDeletedAsync();
+    }
+
+    private VictoryCenterDbContext Context() => new(_databaseOptions);
+
+    private PreviousMetricsContext PreviousContext() =>
+        new(new DbContextOptionsBuilder<PreviousMetricsContext>().UseSqlServer(_connectionString).Options);
+
+    private async Task MigrateAsync(string migration)
+    {
+        await using var context = Context();
+        await context.GetService<IMigrator>().MigrateAsync(migration);
+    }
+
+    private async Task<long> InsertWithCurrentModelAsync(long statisticId, MetricKind kind)
+    {
+        await using var context = Context();
+        var metric = new Metric
+        {
+            StatisticId = statisticId,
+            Name = "Inserted by current backend",
+            Kind = kind,
+            Priority = 10,
+            CreatedAt = DateTimeOffset.UtcNow,
+        };
+        context.Metrics.Add(metric);
+        await context.SaveChangesAsync();
+        return metric.Id;
+    }
+
+    private async Task<long[]> SeedStatisticAsync(params int[] typesInPriorityOrder)
+    {
+        await using var context = Context();
+        var mainPageId = await InsertAsync(
+            context,
+            "INSERT INTO MainPages (Title, Description, CreatedAt) OUTPUT INSERTED.Id AS Value VALUES (N'Main', N'Description', SYSDATETIMEOFFSET())");
+        var statisticId = await InsertAsync(
+            context,
+            "INSERT INTO ImpactStatistics (MainPageId, Title, CreatedAt) OUTPUT INSERTED.Id AS Value VALUES ({0}, N'Impact', SYSDATETIMEOFFSET())",
+            mainPageId);
+
+        var ids = new long[typesInPriorityOrder.Length];
+        for (var i = 0; i < typesInPriorityOrder.Length; i++)
+        {
+            ids[i] = await InsertAsync(
+                context,
+                "INSERT INTO Metrics (StatisticId, Name, Value, Type, Priority, CreatedAt) OUTPUT INSERTED.Id AS Value VALUES ({0}, {1}, {2}, {3}, {4}, SYSDATETIMEOFFSET())",
+                statisticId,
+                $"Metric {i}",
+                i,
+                typesInPriorityOrder[i],
+                (long)(i + 1));
+        }
+
+        return ids;
+    }
+
+    private async Task SetNonDefaultMetricDataAsync(long[] ids)
+    {
+        await using var context = Context();
+        var languageId = await InsertAsync(
+            context,
+            "INSERT INTO LocalizationLanguages (Code, Name, CreatedAt) OUTPUT INSERTED.Id AS Value VALUES (N'zz', N'Test language', SYSDATETIMEOFFSET())");
+
+        for (var i = 0; i < ids.Length; i++)
+        {
+            await context.Database.ExecuteSqlRawAsync(
+                "UPDATE Metrics SET Value = {0}, Prefix = {1}, Priority = {2}, IsHidden = {3}, IsAutoSynced = {4} WHERE Id = {5}",
+                1000 + (i * 37),
+                (i % 2) + 1,
+                (long)(40 - (i * 9)),
+                i == 0,
+                i == 1,
+                ids[i]);
+            await context.Database.ExecuteSqlRawAsync(
+                "INSERT INTO MetricLocalizations (EntityId, LanguageId, Name, Value, TranslationStatus, CreatedAt) VALUES ({0}, {1}, {2}, {3}, {4}, SYSDATETIMEOFFSET())",
+                ids[i],
+                languageId,
+                $"Translated metric {i}",
+                $"{1000 + (i * 37)} translated",
+                i % 3);
+        }
+    }
+
+    private async Task<string[]> SnapshotAsync()
+    {
+        await using var context = Context();
+        var metrics = await context.Database.SqlQueryRaw<string>(
+            """
+            SELECT CONCAT_WS('|', Id, StatisticId, Name, Value, Type, Kind, COALESCE(CAST(Prefix AS nvarchar(10)), N'null'),
+                Priority, IsHidden, IsAutoSynced, CONVERT(nvarchar(40), CreatedAt, 127)) AS Value
+            FROM Metrics
+            """).ToListAsync();
+        var localizations = await context.Database.SqlQueryRaw<string>(
+            """
+            SELECT CONCAT_WS('|', EntityId, LanguageId, Name, COALESCE(Value, N'null'), TranslationStatus,
+                CONVERT(nvarchar(40), CreatedAt, 127)) AS Value
+            FROM MetricLocalizations
+            """).ToListAsync();
+
+        return [.. metrics.Order(StringComparer.Ordinal), .. localizations.Order(StringComparer.Ordinal).Select(l => "loc|" + l)];
+    }
+
+    private static async Task<long> InsertAsync(VictoryCenterDbContext context, string sql, params object[] parameters)
+    {
+        var rows = await context.Database.SqlQueryRaw<long>(sql, parameters).ToListAsync();
+        return rows.Single();
+    }
+
+    private async Task<long> GetStatisticIdAsync(long metricId)
+    {
+        await using var context = Context();
+        return (await context.Database
+            .SqlQueryRaw<long>("SELECT StatisticId AS Value FROM Metrics WHERE Id = {0}", metricId)
+            .ToListAsync()).Single();
+    }
+
+    private async Task<int[]> GetValuesAsync(string column, long[] ids)
+    {
+        var sql = column switch
+        {
+            "Kind" => "SELECT Kind AS Value FROM Metrics WHERE Id = {0}",
+            "Type" => "SELECT Type AS Value FROM Metrics WHERE Id = {0}",
+            _ => throw new ArgumentOutOfRangeException(nameof(column), column, null)
+        };
+
+        await using var context = Context();
+        var values = new int[ids.Length];
+        for (var i = 0; i < ids.Length; i++)
+        {
+            values[i] = (await context.Database.SqlQueryRaw<int>(sql, ids[i]).ToListAsync()).Single();
+        }
+
+        return values;
+    }
+
+    private async Task<bool> IsKindComputedAsync()
+    {
+        await using var context = Context();
+        var rows = await context.Database
+            .SqlQueryRaw<int>("SELECT CAST(is_computed AS int) AS Value FROM sys.columns WHERE object_id = OBJECT_ID(N'Metrics') AND name = N'Kind'")
+            .ToListAsync();
+        return rows.Single() == 1;
+    }
+
+    // The Metric mapping of the #4940 backend: Kind is read from the database, and Type is written instead.
+    private sealed class PreviousMetric
+    {
+        public long Id { get; set; }
+
+        public DateTimeOffset CreatedAt { get; set; }
+
+        public long StatisticId { get; set; }
+
+        public int Value { get; set; }
+
+        public string Name { get; set; } = null!;
+
+        public MetricKind Kind { get; set; }
+
+        public MetricPrefix? Prefix { get; set; }
+
+        public bool IsAutoSynced { get; set; }
+
+        public bool IsHidden { get; set; }
+
+        public long Priority { get; set; }
+
+        public byte[] RowVersion { get; set; } = [];
+    }
+
+    private sealed class PreviousMetricsContext(DbContextOptions<PreviousMetricsContext> options) : DbContext(options)
+    {
+        public DbSet<PreviousMetric> Metrics => Set<PreviousMetric>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            var metric = modelBuilder.Entity<PreviousMetric>();
+            metric.ToTable("Metrics");
+            metric.Property(m => m.Kind).HasComputedColumnSql("CASE WHEN [Type] = 2 THEN 1 ELSE 0 END", stored: false);
+            metric.Property<int>("Type").IsRequired();
+            metric.Property(m => m.IsAutoSynced).HasDefaultValue(false);
+            metric.Property(m => m.IsHidden).HasDefaultValue(false);
+            metric.Property(m => m.RowVersion).IsRowVersion();
+        }
+    }
+}
