@@ -8,6 +8,7 @@ using VictoryCenter.BLL.DTOs.Admin.MediaCoverageItems;
 using VictoryCenter.BLL.Errors;
 using VictoryCenter.BLL.Helpers;
 using VictoryCenter.DAL.Entities;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
 
@@ -67,6 +68,8 @@ public class UpdateMediaCoverageItemHandler
                 return Result.Fail<MediaCoverageItemDto>(imageResult.Errors);
             }
 
+            MarkTranslationsOutdatedIfSourceChanged(request.UpdateMediaCoverageItemDto, entity);
+
             _mapper.Map(request.UpdateMediaCoverageItemDto, entity);
             entity.Image = imageResult.Value!;
             entity.UpdatedAt = _timeProvider.GetUtcNow();
@@ -90,6 +93,19 @@ public class UpdateMediaCoverageItemHandler
         {
             return Result.Fail<MediaCoverageItemDto>(
                 ex.Errors.Select(e => (IError)new ValidationError(e.PropertyName, e.ErrorMessage)));
+        }
+    }
+
+    private static void MarkTranslationsOutdatedIfSourceChanged(UpdateMediaCoverageItemDto dto, MediaCoverageItem entity)
+    {
+        if (string.Equals(dto.AltText.Trim(), entity.AltText, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        foreach (var localization in entity.Localizations)
+        {
+            localization.TranslationStatus = TranslationStatus.Outdated;
         }
     }
 }
