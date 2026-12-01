@@ -248,6 +248,10 @@ public class VictoryCenterDbContext : IdentityDbContext<AdminUser, IdentityRole<
 
     public DbSet<VideoReviewLocalization> VideoReviewLocalizations { get; set; }
 
+    public DbSet<MediaCoverageItem> MediaCoverageItems { get; set; }
+
+    public DbSet<MediaCoverageItemLocalization> MediaCoverageItemLocalizations { get; set; }
+
     public DbSet<AuditLog> AuditLogs { get; set; }
 
     public DbSet<RefreshTokenSession> RefreshTokenSessions { get; set; }
