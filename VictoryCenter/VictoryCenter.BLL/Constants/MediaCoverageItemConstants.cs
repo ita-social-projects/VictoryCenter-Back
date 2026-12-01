@@ -1,0 +1,25 @@
+namespace VictoryCenter.BLL.Constants;
+
+public static class MediaCoverageItemConstants
+{
+    public static readonly int ExternalUrlMaxLength = 2048;
+    public static readonly int AltTextMinLength = 1;
+    public static readonly int AltTextMaxLength = 200;
+
+    public static readonly string ExternalUrlMustBeHttpOrHttps =
+        "ExternalUrl must be an absolute http or https URL without embedded credentials";
+
+    // Rejects javascript:, data:, relative and credential-bearing URLs.
+    public static bool IsSafeExternalUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return false;
+        }
+
+        return Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            && !string.IsNullOrEmpty(uri.Host)
+            && string.IsNullOrEmpty(uri.UserInfo);
+    }
+}
