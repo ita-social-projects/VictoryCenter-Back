@@ -1,19 +1,20 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using FluentValidation.Results;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.History.Update;
 using VictoryCenter.BLL.DTOs.Admin.HistorySection;
+using VictoryCenter.BLL.Validators.HistorySections;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Entities.HistoryContents;
 using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Interfaces.HistorySections;
+using VictoryCenter.DAL.Repositories.Interfaces.Localization.History;
 using VictoryCenter.DAL.Repositories.Interfaces.Media;
 using VictoryCenter.DAL.Repositories.Options;
-using VictoryCenter.BLL.Validators.HistorySections;
-using VictoryCenter.DAL.Repositories.Interfaces.Localization.History;
 
 namespace VictoryCenter.UnitTests.MediatRHandlersTests.HistorySections;
 
@@ -26,6 +27,7 @@ public class UpdateHistorySectionsTests
     private readonly Mock<IHistorySectionContentLocalizationsRepository> _historySectionContentLocalizationsRepository = new();
     private readonly Mock<IImageRepository> _imageRepository = new();
     private readonly Mock<IValidator<UpdateHistorySectionsCommand>> _validator = new();
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
 
     [Fact]
     public async Task Handle_SameStructure_ReplacesSections()
@@ -102,8 +104,11 @@ public class UpdateHistorySectionsTests
         var result = await sut.Handle(new UpdateHistorySectionsCommand([dto]), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
+
         _historySectionsRepository.Verify(r => r.DeleteRange(It.IsAny<IEnumerable<HistorySection>>()), Times.Once);
         _historySectionsRepository.Verify(r => r.CreateAsync(It.IsAny<HistorySection>()), Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -140,10 +145,12 @@ public class UpdateHistorySectionsTests
         Assert.NotNull(result.Value);
         Assert.Empty(result.Value);
 
-        _repositoryWrapper.Verify(r => r.BeginTransaction(), Times.Never);
+        _repositoryWrapper.Verify(r => r.BeginTransactionAsync(It.IsAny<IsolationLevel>(), It.IsAny<CancellationToken>()), Times.Never);
         _repositoryWrapper.Verify(r => r.SaveChangesAsync(), Times.Never);
+
         _historySectionsRepository.Verify(r => r.DeleteRange(It.IsAny<IEnumerable<HistorySection>>()), Times.Never);
         _historySectionsRepository.Verify(r => r.CreateAsync(It.IsAny<HistorySection>()), Times.Never);
+
         _imageRepository.Verify(r => r.GetAllAsync(It.IsAny<QueryOptions<Image>>()), Times.Never);
     }
 
@@ -277,8 +284,12 @@ public class UpdateHistorySectionsTests
         var result = await sut.Handle(new UpdateHistorySectionsCommand([dto]), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
+
         _historySectionsRepository.Verify(r => r.Update(It.IsAny<HistorySection>()), Times.Once);
+
         _repositoryWrapper.Verify(r => r.SaveChangesAsync(), Times.AtLeastOnce);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -363,8 +374,8 @@ public class UpdateHistorySectionsTests
         _repositoryWrapper.Setup(r => r.HistorySectionContentLocalizationsRepository).Returns(_historySectionContentLocalizationsRepository.Object);
         _repositoryWrapper.Setup(r => r.ImageRepository).Returns(_imageRepository.Object);
         _repositoryWrapper.Setup(r => r.SaveChangesAsync()).ReturnsAsync(saveChanges);
-        _repositoryWrapper.Setup(r => r.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _repositoryWrapper.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         _historySectionsRepository
             .Setup(r => r.GetAllAsync(It.IsAny<QueryOptions<HistorySection>>()))

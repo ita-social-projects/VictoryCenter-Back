@@ -1,10 +1,11 @@
+using System.Data;
 using System.Linq.Expressions;
-using System.Transactions;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.FaqQuestions.Create;
 using VictoryCenter.BLL.Constants;
@@ -23,6 +24,7 @@ public class CreateFaqQuestionTests
     private readonly Mock<IRepositoryWrapper> _repositoryWrapperMock;
     private readonly Mock<IValidator<CreateFaqQuestionCommand>> _validator;
     private readonly Mock<IReorderService> _reorderServiceMock;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
 
     private readonly CreateFaqQuestionDto _createFaqQuestionDto = new()
     {
@@ -77,6 +79,8 @@ public class CreateFaqQuestionTests
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
         Assert.Equal(_faqQuestionDto, result.Value);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -171,8 +175,8 @@ public class CreateFaqQuestionTests
         _repositoryWrapperMock.Setup(repositoryWrapper => repositoryWrapper.SaveChangesAsync())
             .ReturnsAsync(isSuccess);
 
-        _repositoryWrapperMock.Setup(repositoryWrapper => repositoryWrapper.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _repositoryWrapperMock.Setup(repositoryWrapper => repositoryWrapper.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         _repositoryWrapperMock
             .Setup(repositoryWrapper =>

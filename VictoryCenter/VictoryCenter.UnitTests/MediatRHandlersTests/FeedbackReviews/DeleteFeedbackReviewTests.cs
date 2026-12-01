@@ -1,5 +1,6 @@
-using System.Transactions;
+using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.FeedbackReviews.Delete;
 using VictoryCenter.BLL.Constants;
@@ -16,6 +17,7 @@ public class DeleteFeedbackReviewTests
     private readonly Mock<IFeedbackReviewsRepository> _repository = new();
     private readonly Mock<IRepositoryWrapper> _repositoryWrapper = new();
     private readonly Mock<IReorderService> _reorderService = new();
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
 
     public DeleteFeedbackReviewTests()
     {
@@ -24,8 +26,8 @@ public class DeleteFeedbackReviewTests
             .Returns(_repository.Object);
 
         _repositoryWrapper
-            .Setup(wrapper => wrapper.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+            .Setup(wrapper => wrapper.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         _reorderService
             .Setup(service => service.RenumberPriorityAsync<FeedbackReview>(null))
@@ -45,6 +47,8 @@ public class DeleteFeedbackReviewTests
         Assert.True(result.IsSuccess);
         Assert.Equal(review.Id, result.Value);
         _repository.Verify(repository => repository.Delete(review), Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

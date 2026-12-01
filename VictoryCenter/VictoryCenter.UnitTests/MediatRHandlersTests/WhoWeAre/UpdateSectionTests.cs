@@ -1,5 +1,7 @@
+using System.Data;
 using AutoMapper;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.WhoWeAre.Update;
 using VictoryCenter.BLL.Constants;
@@ -23,6 +25,7 @@ public class UpdateWhoWeAreContentTests
     private readonly Mock<IWhoWeAreContentFactory> _mockFactory;
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<IMapper> _mockMapper;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<UpdateWhoWeAreContentCommand> _validator;
 
     private readonly WhoWeAreSection _testSection = new()
@@ -119,8 +122,12 @@ public class UpdateWhoWeAreContentTests
 
         // Assert
         Assert.True(result.IsSuccess);
+
         _mockFactory.Verify(f => f.UpdateDescription(It.IsAny<UpdateWhoWeAreContentDto>(), _testDescriptionContent), Times.Once);
+
         _mockRepositoryWrapper.Verify(r => r.SaveChangesAsync(), Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -141,9 +148,13 @@ public class UpdateWhoWeAreContentTests
 
         // Assert
         Assert.True(result.IsSuccess);
+
         _mockFactory.Verify(f => f.UpdateCard(It.IsAny<UpdateWhoWeAreContentDto>(), _testCardContent), Times.Once);
+
         _mockRepositoryWrapper.Verify(x => x.ImageRepository.DeleteRange(new List<Image> { _testImage }), Times.Once);
         _mockRepositoryWrapper.Verify(x => x.SaveChangesAsync(), Times.Exactly(2));
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -165,9 +176,13 @@ public class UpdateWhoWeAreContentTests
 
         // Assert
         Assert.True(result.IsSuccess);
+
         _mockFactory.Verify(f => f.UpdateCard(It.IsAny<UpdateWhoWeAreContentDto>(), _testCardContent), Times.Once);
+
         _mockRepositoryWrapper.Verify(x => x.ImageRepository.DeleteRange(It.IsAny<IEnumerable<Image>>()), Times.Never);
         _mockRepositoryWrapper.Verify(x => x.SaveChangesAsync(), Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -306,6 +321,8 @@ public class UpdateWhoWeAreContentTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.All(_testDescriptionContent.Localizations, l => Assert.Equal(TranslationStatus.Outdated, l.TranslationStatus));
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     private void SetupRepositoryWrapper(
@@ -326,9 +343,8 @@ public class UpdateWhoWeAreContentTests
             r.ImageRepository
                 .GetAllAsync(It.IsAny<QueryOptions<Image>>())).ReturnsAsync(new List<Image> { _testImage });
 
-        _mockRepositoryWrapper.Setup(r => r.BeginTransaction())
-            .Returns(new System.Transactions.TransactionScope(
-                System.Transactions.TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         _mockMapper.Setup(m => m.Map<WhoWeAreSectionDto>(_testSection))
             .Returns(_testSectionDto);

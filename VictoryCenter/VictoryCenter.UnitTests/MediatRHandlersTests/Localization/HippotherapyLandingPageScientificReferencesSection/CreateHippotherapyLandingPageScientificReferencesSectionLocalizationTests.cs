@@ -1,7 +1,8 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyLandingPageScientificReferencesSection.Create;
 using VictoryCenter.BLL.Constants;
@@ -26,6 +27,7 @@ public class CreateHippotherapyLandingPageScientificReferencesSectionLocalizatio
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<ILocalizationService<HippotherapyLandingPageScientificReferencesSectionEntity, HippotherapyLandingPageScientificReferencesSectionLocalization>> _mockLocalizationService;
     private readonly Mock<ILocalizationService<HippotherapyLandingPageScientificReference, HippotherapyLandingPageScientificReferenceLocalization>> _mockReferenceLocalizationService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<CreateHippotherapyLandingPageScientificReferencesSectionLocalizationCommand> _validator;
     private readonly CreateHippotherapyLandingPageScientificReferencesSectionLocalizationHandler _handler;
 
@@ -87,8 +89,8 @@ public class CreateHippotherapyLandingPageScientificReferencesSectionLocalizatio
         _handler = new CreateHippotherapyLandingPageScientificReferencesSectionLocalizationHandler(
             _mockMapper.Object, _mockLocalizationService.Object, _validator, _mockRepositoryWrapper.Object, referencesUpdater);
 
-        _mockRepositoryWrapper.Setup(r => r.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
         _mockRepositoryWrapper
             .Setup(r => r.HippotherapyLandingPageScientificReferencesSectionsRepository.GetFirstOrDefaultAsync(
                 It.IsAny<QueryOptions<HippotherapyLandingPageScientificReferencesSectionEntity>>()))
@@ -108,11 +110,14 @@ public class CreateHippotherapyLandingPageScientificReferencesSectionLocalizatio
         Assert.Equal(_responseDto.Title, result.Value.Title);
         Assert.Equal(_responseDto.EntityId, result.Value.EntityId);
         Assert.Equal(new[] { 10L, 11L }, result.Value.References.Select(c => c.ReferenceId));
+
         _mockReferenceLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(
                 It.Is<IEnumerable<HippotherapyLandingPageScientificReferenceLocalization>>(l => l.Count() == 2 && l.All(x => x.LanguageId == 2)),
                 false),
             Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -125,12 +130,15 @@ public class CreateHippotherapyLandingPageScientificReferencesSectionLocalizatio
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
+
         _mockReferenceLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.IsAny<IEnumerable<HippotherapyLandingPageScientificReferenceLocalization>>(), true),
             Times.Once);
         _mockReferenceLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.IsAny<IEnumerable<HippotherapyLandingPageScientificReferenceLocalization>>(), false),
             Times.Never);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -153,9 +161,12 @@ public class CreateHippotherapyLandingPageScientificReferencesSectionLocalizatio
 
         Assert.True(result.IsSuccess);
         Assert.Empty(result.Value.References);
+
         _mockReferenceLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.IsAny<IEnumerable<HippotherapyLandingPageScientificReferenceLocalization>>(), It.IsAny<bool>()),
             Times.Never);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

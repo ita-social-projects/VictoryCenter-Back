@@ -1,5 +1,6 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.FeedbackReviews.Create;
 using VictoryCenter.BLL.Constants;
@@ -16,6 +17,7 @@ public class CreateFeedbackReviewTests
     private readonly Mock<IMapper> _mapper = new();
     private readonly Mock<IRepositoryWrapper> _repositoryWrapper = new();
     private readonly Mock<IReorderService> _reorderService = new();
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private static readonly DateTimeOffset TestNow = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private readonly Mock<TimeProvider> _timeProvider = new();
 
@@ -30,6 +32,8 @@ public class CreateFeedbackReviewTests
         Assert.True(result.IsSuccess);
         Assert.Equal("Anastasiia", entity.AuthorName);
         Assert.Equal(Status.Draft, entity.Status);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -133,8 +137,8 @@ public class CreateFeedbackReviewTests
             .ReturnsAsync(saveChanges);
 
         _repositoryWrapper
-            .Setup(wrapper => wrapper.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+            .Setup(wrapper => wrapper.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         return entity;
     }

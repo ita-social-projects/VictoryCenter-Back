@@ -1,5 +1,6 @@
-using System.Transactions;
+using System.Data;
 using FluentResults;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.HippotherapyPrograms.Delete;
 using VictoryCenter.BLL.Constants;
@@ -14,6 +15,7 @@ namespace VictoryCenter.UnitTests.MediatRHandlersTests.HippotherapyPrograms;
 public class DeleteHippotherapyProgramTests
 {
     private readonly Mock<IRepositoryWrapper> _repositoryWrapperMock;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
 
     private readonly HippotherapyProgram _programEntity = new()
     {
@@ -37,6 +39,8 @@ public class DeleteHippotherapyProgramTests
         var handler = new DeleteHippotherapyProgramHandler(_repositoryWrapperMock.Object);
         Result<long> result = await handler.Handle(new DeleteHippotherapyProgramCommand(1), CancellationToken.None);
         Assert.True(result.IsSuccess);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -83,7 +87,7 @@ public class DeleteHippotherapyProgramTests
         SetUpDependencies(_programEntity);
         var handler = new DeleteHippotherapyProgramHandler(_repositoryWrapperMock.Object);
         await handler.Handle(new DeleteHippotherapyProgramCommand(1), CancellationToken.None);
-        _repositoryWrapperMock.Verify(r => r.BeginTransaction(), Times.Once);
+        _repositoryWrapperMock.Verify(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -178,7 +182,7 @@ public class DeleteHippotherapyProgramTests
             .ReturnsAsync(faqQuestions ?? []);
         _repositoryWrapperMock.Setup(r => r.FaqQuestionsRepository.DeleteRange(It.IsAny<IEnumerable<FaqQuestion>>()));
         _repositoryWrapperMock.Setup(r => r.SaveChangesAsync()).ReturnsAsync(saveResult);
-        _repositoryWrapperMock.Setup(r => r.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _repositoryWrapperMock.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
     }
 }

@@ -1,7 +1,8 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyLandingPageScientificReferencesSection.Update;
 using VictoryCenter.BLL.Constants;
@@ -26,6 +27,7 @@ public class UpdateHippotherapyLandingPageScientificReferencesSectionLocalizatio
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<ILocalizationService<HippotherapyLandingPageScientificReferencesSectionEntity, HippotherapyLandingPageScientificReferencesSectionLocalization>> _mockLocalizationService;
     private readonly Mock<ILocalizationService<HippotherapyLandingPageScientificReference, HippotherapyLandingPageScientificReferenceLocalization>> _mockReferenceLocalizationService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<UpdateHippotherapyLandingPageScientificReferencesSectionLocalizationCommand> _validator;
     private readonly UpdateHippotherapyLandingPageScientificReferencesSectionLocalizationHandler _handler;
 
@@ -88,8 +90,8 @@ public class UpdateHippotherapyLandingPageScientificReferencesSectionLocalizatio
         _handler = new UpdateHippotherapyLandingPageScientificReferencesSectionLocalizationHandler(
             _mockMapper.Object, _mockLocalizationService.Object, _validator, _mockRepositoryWrapper.Object, referencesUpdater);
 
-        _mockRepositoryWrapper.Setup(r => r.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
         _mockRepositoryWrapper
             .Setup(r => r.HippotherapyLandingPageScientificReferencesSectionsRepository.GetFirstOrDefaultAsync(
                 It.IsAny<QueryOptions<HippotherapyLandingPageScientificReferencesSectionEntity>>()))
@@ -114,6 +116,7 @@ public class UpdateHippotherapyLandingPageScientificReferencesSectionLocalizatio
                 It.Is<IEnumerable<HippotherapyLandingPageScientificReferenceLocalization>>(l => l.Count() == 2 && l.All(x => x.LanguageId == _languageId)),
                 true),
             Times.Once);
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -131,6 +134,8 @@ public class UpdateHippotherapyLandingPageScientificReferencesSectionLocalizatio
         _mockReferenceLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.IsAny<IEnumerable<HippotherapyLandingPageScientificReferenceLocalization>>(), true),
             Times.Never);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

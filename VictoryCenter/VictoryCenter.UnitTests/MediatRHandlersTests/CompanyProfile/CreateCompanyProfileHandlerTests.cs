@@ -1,7 +1,8 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.CompanyProfile.Create;
 using VictoryCenter.BLL.Constants;
@@ -28,6 +29,7 @@ public class CreateCompanyProfileHandlerTests
     private readonly Mock<ICompanyProfileRepository> _companyProfileRepositoryMock = new();
     private readonly Mock<ILocalizationService<CompanyProfileContact, CompanyProfileContactLocalization>> _localizationContactServiceMock = new();
     private readonly Mock<ILocalizationService<CompanyProfileRequisite, CompanyProfileRequisiteLocalization>> _localizationRequisiteServiceMock = new();
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<CreateCompanyProfileCommand> _validator = new CreateCompanyProfileCommandValidator();
 
     private readonly DAL.Entities.CompanyProfile _entity = new()
@@ -52,8 +54,8 @@ public class CreateCompanyProfileHandlerTests
             .Returns(_companyProfileRepositoryMock.Object);
 
         _repositoryWrapperMock
-            .Setup(x => x.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+            .Setup(x => x.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
     }
 
     [Fact]
@@ -70,11 +72,16 @@ public class CreateCompanyProfileHandlerTests
 
         // Assert
         Assert.True(result.IsSuccess);
+
         _companyProfileRepositoryMock.Verify(x => x.CreateAsync(It.IsAny<DAL.Entities.CompanyProfile>()), Times.Once);
+
         _localizationContactServiceMock.Verify(
             x => x.TrackEntityLocalizationAsync(It.IsAny<CompanyProfileContactLocalization>()), Times.Once);
+
         _localizationRequisiteServiceMock.Verify(
             x => x.TrackEntityLocalizationAsync(It.IsAny<CompanyProfileRequisiteLocalization>()), Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
