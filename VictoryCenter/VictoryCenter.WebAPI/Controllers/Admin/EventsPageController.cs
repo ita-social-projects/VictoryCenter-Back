@@ -45,4 +45,11 @@ public class EventsPageController : AuthorizedApiController
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ToggleDescriptionVisibility()
         => HandleResult(await Mediator.Send(new ToggleEventsPageDescriptionVisibilityCommand()));
+
+    [HttpPost("toggle-section-visibility")]
+    [ProducesResponseType(typeof(EventsIntroSectionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ToggleEventsSectionVisibility()
+        => HandleResult(await Mediator.Send(new ToggleEventsSectionVisibilityCommand()));
 }

@@ -40,6 +40,14 @@ public class GetPublicEventsPageHandler : IRequestHandler<GetPublicEventsPageQue
             return Result.Fail<PublicEventsPageDto>(NotFoundErrors.NotFound());
         }
 
+        if (intro.IsEventsSectionHidden)
+        {
+            return Result.Ok(new PublicEventsPageDto
+            {
+                IsEventsSectionHidden = true,
+            });
+        }
+
         var categories = await _repositoryWrapper.EventNewsCategoryRepository.GetAllAsync(
             new QueryOptions<EventNewsCategory>
             {
@@ -58,6 +66,7 @@ public class GetPublicEventsPageHandler : IRequestHandler<GetPublicEventsPageQue
             PageDescription = introDto.IsPageDescriptionHidden ? string.Empty : introDto.PageDescription,
             IsEventsBlockTitleHidden = introDto.IsEventsBlockTitleHidden,
             IsPageDescriptionHidden = introDto.IsPageDescriptionHidden,
+            IsEventsSectionHidden = introDto.IsEventsSectionHidden,
             Localizations = _mapper.Map<List<PublicEventsIntroSectionLocalizationDto>>(intro.Localizations),
             Categories = _mapper.Map<List<EventNewsCategoryDto>>(categories)
         });

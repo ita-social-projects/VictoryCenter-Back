@@ -17,7 +17,7 @@ namespace VictoryCenter.DAL.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.5")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -721,6 +721,9 @@ namespace VictoryCenter.DAL.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
+
+                    b.Property<bool>("IsEventsSectionHidden")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsPageDescriptionHidden")
                         .ValueGeneratedOnAdd()
