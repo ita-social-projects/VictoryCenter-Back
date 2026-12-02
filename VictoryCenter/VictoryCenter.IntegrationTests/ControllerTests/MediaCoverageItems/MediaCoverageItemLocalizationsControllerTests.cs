@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.DTOs.Admin.Localization.MediaCoverageItems;
 using VictoryCenter.BLL.DTOs.Admin.MediaCoverageItems;
 using VictoryCenter.BLL.DTOs.Public.MediaCoverageItems;
+using VictoryCenter.BLL.Enums;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Entities.Localization;
 using VictoryCenter.DAL.Enums;
@@ -50,6 +51,21 @@ public class MediaCoverageItemLocalizationsControllerTests : BaseTestClass
         var response = await CreateTranslationAsync(item.Id, language.Id, "Second");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_PrimaryLanguage_ShouldBeRejectedAndItemStaysInMissingFilter()
+    {
+        var item = await AddItemAsync();
+        var primaryLanguage = await Fixture.DbContext.LocalizationLanguages.AsNoTracking().FirstAsync(l => l.Code == "uk");
+
+        var response = await CreateTranslationAsync(item.Id, primaryLanguage.Id, "Ukrainian alt text");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False(await Fixture.DbContext.MediaCoverageItemLocalizations.AnyAsync(l => l.EntityId == item.Id));
+        var missing = await Fixture.HttpClient.GetFromJsonAsync<List<MediaCoverageItemDto>>(
+            $"{ItemsUrl}?translationStatusFilter={TranslationStatusFilter.Missing}");
+        Assert.Contains(missing!, i => i.Id == item.Id);
     }
 
     [Fact]
