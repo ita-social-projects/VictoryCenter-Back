@@ -33,8 +33,10 @@ public class MediaCoverageItemConfig : IEntityTypeConfiguration<MediaCoverageIte
             .Property(e => e.Status)
             .IsRequired();
 
+        // Unique so concurrent creates cannot persist duplicate priorities, which would break reordering.
         entity
-            .HasIndex(e => new { e.Status, e.Priority });
+            .HasIndex(e => e.Priority)
+            .IsUnique();
 
         // Restrict prevents deleting an image that is still referenced, so items never point at a missing file.
         entity

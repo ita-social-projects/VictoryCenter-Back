@@ -3230,7 +3230,8 @@ namespace VictoryCenter.DAL.Migrations
 
                     b.HasIndex("ImageId");
 
-                    b.HasIndex("Status", "Priority");
+                    b.HasIndex("Priority")
+                        .IsUnique();
 
                     b.ToTable("MediaCoverageItems");
                 });

@@ -109,6 +109,58 @@ public class CreateMediaCoverageItemTests
         Assert.Equal(
             ErrorMessagesConstants.FailedToCreateEntityInDatabase(typeof(MediaCoverageItem)),
             result.Errors[0].Message);
+        _repositoryWrapperMock.Verify(r => r.SaveChangesAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_PriorityTakenByConcurrentCreate_ShouldRetryWithNextPriority()
+    {
+        var entity = new MediaCoverageItem();
+        SetupSuccessfulCreate(entity);
+        _reorderServiceMock
+            .SetupSequence(r => r.GetNextDisplayOrderAsync<MediaCoverageItem>(It.IsAny<Expression<Func<MediaCoverageItem, bool>>?>()))
+            .ReturnsAsync(3)
+            .ReturnsAsync(4);
+        _repositoryWrapperMock
+            .Setup(r => r.MediaCoverageItemsRepository.ExistsAsync(It.IsAny<Expression<Func<MediaCoverageItem, bool>>>()))
+            .ReturnsAsync(true);
+        _repositoryWrapperMock
+            .SetupSequence(r => r.SaveChangesAsync())
+            .ThrowsAsync(new DbUpdateException())
+            .ReturnsAsync(1);
+
+        var result = await CreateHandler().Handle(new CreateMediaCoverageItemCommand(_createDto), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(4, entity.Priority);
+        _repositoryWrapperMock.Verify(r => r.SaveChangesAsync(), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task Handle_PriorityConflictPersists_ShouldStopAfterMaxAttempts()
+    {
+        var entity = new MediaCoverageItem();
+        SetupSuccessfulCreate(entity);
+        _repositoryWrapperMock
+            .Setup(r => r.MediaCoverageItemsRepository.ExistsAsync(It.IsAny<Expression<Func<MediaCoverageItem, bool>>>()))
+            .ReturnsAsync(true);
+        _repositoryWrapperMock.Setup(r => r.SaveChangesAsync()).ThrowsAsync(new DbUpdateException());
+
+        var result = await CreateHandler().Handle(new CreateMediaCoverageItemCommand(_createDto), CancellationToken.None);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            ErrorMessagesConstants.FailedToCreateEntityInDatabase(typeof(MediaCoverageItem)),
+            result.Errors[0].Message);
+        _repositoryWrapperMock.Verify(r => r.SaveChangesAsync(), Times.Exactly(3));
+    }
+
+    private void SetupSuccessfulCreate(MediaCoverageItem entity)
+    {
+        SetupImage(_image);
+        _mapperMock.Setup(m => m.Map<MediaCoverageItem>(_createDto)).Returns(entity);
+        _mapperMock.Setup(m => m.Map<MediaCoverageItemDto>(entity)).Returns(new MediaCoverageItemDto());
+        _repositoryWrapperMock.Setup(r => r.MediaCoverageItemsRepository.CreateAsync(entity)).ReturnsAsync(entity);
     }
 
     private void SetupImage(Image? image)
