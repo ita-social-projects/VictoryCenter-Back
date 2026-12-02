@@ -80,6 +80,9 @@ namespace VictoryCenter.WebAPI.Extensions;
 
 public static class ServicesConfiguration
 {
+    private const string LocalStorageProvider = "Local";
+    private const string AzureStorageProvider = "Azure";
+
     private static readonly (string Name, MetricKind Kind, LegacyMetricType LegacyType)[] DefaultMetrics =
     [
         ("Партнерів", MetricKind.Standard, LegacyMetricType.Partners),
@@ -1030,9 +1033,9 @@ public static class ServicesConfiguration
 
         switch (serviceType)
         {
-            case "Local":
+            case LocalStorageProvider:
                 services.AddOptions<BlobEnvironmentVariables>()
-                    .Bind(blobSection.GetSection("Local"))
+                    .Bind(blobSection.GetSection(LocalStorageProvider))
                     .ValidateDataAnnotations()
                     .PostConfigure<IWebHostEnvironment>((options, env) =>
                     {
@@ -1042,8 +1045,8 @@ public static class ServicesConfiguration
                 services.AddScoped<IBlobService, ImageStorageService>();
                 break;
 
-            case "Azure":
-                services.AddOptions<BlobEnvironmentVariables>().Bind(blobSection.GetSection("Azure"))
+            case AzureStorageProvider:
+                services.AddOptions<BlobEnvironmentVariables>().Bind(blobSection.GetSection(AzureStorageProvider))
                     .ValidateDataAnnotations();
                 services.AddScoped<BlobService>();
                 services.AddScoped<IBlobService, ImageStorageService>();
@@ -1063,9 +1066,9 @@ public static class ServicesConfiguration
 
         switch (serviceType)
         {
-            case "Local":
+            case LocalStorageProvider:
                 services.AddOptions<PdfEnvironmentVariables>()
-                    .Bind(blobSection.GetSection("Local"))
+                    .Bind(blobSection.GetSection(LocalStorageProvider))
                     .ValidateDataAnnotations()
                     .PostConfigure<IWebHostEnvironment>((options, env) =>
                     {
@@ -1075,9 +1078,9 @@ public static class ServicesConfiguration
                 services.AddScoped<IPdfService, PdfStorageService>();
                 break;
 
-            case "Azure":
+            case AzureStorageProvider:
                 services.AddOptions<PdfEnvironmentVariables>()
-                    .Bind(blobSection.GetSection("Azure"))
+                    .Bind(blobSection.GetSection(AzureStorageProvider))
                     .ValidateDataAnnotations();
                 services.AddScoped<PdfService>();
                 services.AddScoped<IPdfService, PdfStorageService>();
