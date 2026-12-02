@@ -59,6 +59,7 @@ public class SafeLinkUrlValidatorTests
     [InlineData("https://exa\u0000mple.com")]
     [InlineData("mailto:")]
     [InlineData("tel:")]
+    [InlineData("https://a\uFF0Fb.com")]
     public void IsSafe_DisallowedUrl_ShouldReturnFalse(string? url)
     {
         // Act

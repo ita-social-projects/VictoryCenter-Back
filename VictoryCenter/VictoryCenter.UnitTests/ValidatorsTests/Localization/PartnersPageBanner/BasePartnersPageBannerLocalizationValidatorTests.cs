@@ -1,4 +1,5 @@
 using FluentValidation.TestHelper;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.DTOs.Admin.Localization.PartnersPageBanner;
 using VictoryCenter.BLL.Validators.Localization.PartnersPageBanner;
 
@@ -93,6 +94,42 @@ public class BasePartnersPageBannerLocalizationValidatorTests
         var result = _validator.TestValidate(ValidModel());
 
         result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void Validate_ShouldHaveError_WhenTitle_RawHtmlIsTooLong()
+    {
+        var model = ValidModel() with
+        {
+            Title = $"<p><a href=\"https://example.com/{new string('x', 9000)}\">ok</a></p>",
+        };
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Title);
+    }
+
+    [Fact]
+    public void Validate_ShouldHaveError_WhenTitle_HasOnlyWhitespaceText()
+    {
+        var model = ValidModel() with { Title = "<p>   </p>" };
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Title);
+    }
+
+    [Fact]
+    public void Validate_ShouldNotHaveError_WhenTitle_HasEntityAtVisibleLimit()
+    {
+        var model = ValidModel() with
+        {
+            Title = $"<p>{new string('a', PartnerConstants.PartnersPageBannerTitleMaxLength - 1)}&amp;</p>",
+        };
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldNotHaveValidationErrorFor(x => x.Title);
     }
 
     private static UpdatePartnersPageBannerLocalizationDto ValidModel() => new()

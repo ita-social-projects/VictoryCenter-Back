@@ -27,13 +27,24 @@ public sealed class SafeLinkUrlValidator : ISafeLinkUrlValidator
 
     public bool IsSafe(string? url)
     {
+        try
+        {
+            return IsSafeCore(url);
+        }
+        catch (Exception ex) when (ex is UriFormatException or RegexMatchTimeoutException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsSafeCore(string? url)
+    {
         // A URL parser reads "\" as "/", so the host it sees can differ from the written one
         if (string.IsNullOrEmpty(url) || url.Any(IsWhiteSpaceOrControl) || url.Contains('\\'))
         {
             return false;
         }
 
-        // No scheme means a relative ("/x", "#x") or protocol-relative ("//host") URL
         var schemeMatch = SchemeRegex.Match(url);
         if (!schemeMatch.Success)
         {

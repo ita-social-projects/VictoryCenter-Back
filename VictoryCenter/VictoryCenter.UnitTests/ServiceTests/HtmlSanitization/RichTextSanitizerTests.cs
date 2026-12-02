@@ -168,6 +168,7 @@ public class RichTextSanitizerTests
     [InlineData("<p><a href=\"mailto:\">click</a></p>")]
     [InlineData("<p><a href=\"\">click</a></p>")]
     [InlineData("<p><a>click</a></p>")]
+    [InlineData("<p><a href=\"https://a\uFF0Fb.com\">click</a></p>")]
     public void Sanitize_UnsafeLink_ShouldBeUnwrappedKeepingText(string input)
     {
         // Act

@@ -10,12 +10,22 @@ public class BasePartnersPageBannerLocalizationValidator : AbstractValidator<Upd
     public BasePartnersPageBannerLocalizationValidator()
     {
         RuleFor(x => x.Title)
-            .Cascade(CascadeMode.Stop)
-            .NotEmpty().WithMessage(ErrorMessagesConstants.PropertyIsRequired(nameof(UpdatePartnersPageBannerLocalizationDto.Title)))
-            .Must(title => HtmlContentHelper.StripHtmlTags(title).Length >= PartnerConstants.PartnersPageBannerTitleMinLength)
-            .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMinimumVisibleLengthOfNCharacters(nameof(UpdatePartnersPageBannerLocalizationDto.Title), PartnerConstants.PartnersPageBannerTitleMinLength))
-            .Must(title => HtmlContentHelper.StripHtmlTags(title).Length <= PartnerConstants.PartnersPageBannerTitleMaxLength)
-            .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMaximumVisibleLengthOfNCharacters(nameof(UpdatePartnersPageBannerLocalizationDto.Title), PartnerConstants.PartnersPageBannerTitleMaxLength));
+    .Cascade(CascadeMode.Stop)
+    .NotEmpty()
+    .WithMessage(ErrorMessagesConstants.PropertyIsRequired(
+        nameof(UpdatePartnersPageBannerLocalizationDto.Title)))
+    .MaximumLength(PartnerConstants.PartnersPageBannerTitleMaxRawHtmlLength)
+    .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMaximumLengthOfNCharacters(
+        nameof(UpdatePartnersPageBannerLocalizationDto.Title),
+        PartnerConstants.PartnersPageBannerTitleMaxRawHtmlLength))
+    .Must(title => HtmlContentHelper.GetVisibleText(title).Length >= PartnerConstants.PartnersPageBannerTitleMinLength)
+    .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMinimumVisibleLengthOfNCharacters(
+        nameof(UpdatePartnersPageBannerLocalizationDto.Title),
+        PartnerConstants.PartnersPageBannerTitleMinLength))
+    .Must(title => HtmlContentHelper.GetVisibleText(title).Length <= PartnerConstants.PartnersPageBannerTitleMaxLength)
+    .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMaximumVisibleLengthOfNCharacters(
+        nameof(UpdatePartnersPageBannerLocalizationDto.Title),
+        PartnerConstants.PartnersPageBannerTitleMaxLength));
 
         RuleFor(x => x.Description)
             .Cascade(CascadeMode.Stop)
