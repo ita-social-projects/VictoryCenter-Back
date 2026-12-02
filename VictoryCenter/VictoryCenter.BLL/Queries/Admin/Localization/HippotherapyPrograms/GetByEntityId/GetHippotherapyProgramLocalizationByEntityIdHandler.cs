@@ -9,6 +9,7 @@ using VictoryCenter.BLL.DTOs.Common;
 using VictoryCenter.BLL.Helpers;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Entities.Localization;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
 
@@ -29,7 +30,7 @@ public class GetHippotherapyProgramLocalizationByEntityIdHandler : IRequestHandl
     {
         var getProgramLocalizations = new QueryOptions<HippotherapyProgramLocalization>()
         {
-            Filter = entity => entity.EntityId == request.Id,
+            Filter = entity => entity.EntityId == request.Id && (request.Scope == LocalizationReadScope.All || entity.Entity.Status == Status.Published),
             AsNoTracking = true,
             Include = query => query.Include(entity => entity.Entity)
                 .ThenInclude(entity => entity.Sections)

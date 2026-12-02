@@ -375,7 +375,7 @@ public class AuthControllerTests : BaseTestClass
     [Fact]
     public async Task Logout_WithStaleConcurrencyStamp_RetriesAndRotatesSecurityStamp()
     {
-        var customFactory = Fixture.Factory.WithWebHostBuilder(builder =>
+        await using var customFactory = Fixture.Factory.WithWebHostBuilder(builder =>
         {
             builder.ConfigureServices(services =>
             {
@@ -469,7 +469,7 @@ public class AuthControllerTests : BaseTestClass
     [Fact]
     public async Task Logout_WhenUpdateSecurityStampFailsPermanently_StillPersistsRevokedSessions()
     {
-        var customFactory = Fixture.Factory.WithWebHostBuilder(builder =>
+        await using var customFactory = Fixture.Factory.WithWebHostBuilder(builder =>
         {
             builder.ConfigureServices(services =>
             {

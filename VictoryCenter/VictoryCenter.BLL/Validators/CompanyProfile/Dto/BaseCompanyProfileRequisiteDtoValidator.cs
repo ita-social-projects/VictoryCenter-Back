@@ -23,7 +23,7 @@ public class BaseCompanyProfileRequisiteDtoValidator : AbstractValidator<BaseCom
             .Length(CompanyProfileConstants.Edrpou.MinLength, CompanyProfileConstants.Edrpou.MaxLength)
             .WithMessage(ErrorMessagesConstants.PropertyMustHaveALengthOfNCharacters(
                 nameof(BaseCompanyProfileRequisiteDto.Edrpou), CompanyProfileConstants.Edrpou.MaxLength))
-            .Matches(ErrorMessagesConstants.OnlyDigitsExpression)
+            .Matches(BankIdentifierPatterns.Digits)
             .WithMessage(ErrorMessagesConstants.PropertyMustContainOnlyDigits(nameof(BaseCompanyProfileRequisiteDto.Edrpou)));
 
         RuleFor(x => x.Address)

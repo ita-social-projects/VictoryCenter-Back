@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.DTOs.Admin.Localization.FaqQuestions;
 using VictoryCenter.DAL.Entities.Localization;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
 
@@ -24,7 +25,7 @@ public class GetByLanguageIdHandler : IRequestHandler<GetByLanguageIdQuery, Resu
     {
         var queryOptions = new QueryOptions<FaqQuestionLocalization>
         {
-            Filter = l => l.LanguageId == request.Id,
+            Filter = l => l.LanguageId == request.Id && (request.Scope == LocalizationReadScope.All || l.Entity.Status == Status.Published),
             Include = l => l.Include(loc => loc.Language),
         };
         IEnumerable<FaqQuestionLocalization> localizations = await _repository.FaqQuestionLocalizationsRepository.GetAllAsync(queryOptions);

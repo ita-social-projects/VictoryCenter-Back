@@ -22,7 +22,7 @@ public class BaseCorrespondentBankDetailsDtoValidator : AbstractValidator<BaseCo
                 .PropertyMustHaveAMinimumLengthOfNCharacters(
                     nameof(CorrespondentBankDetailsDto.Swift),
                     CorrespondentBankDetailsConstants.Swift.MinLength))
-            .Matches(CorrespondentBankDetailsConstants.SwiftExpression)
+            .Matches(BankIdentifierPatterns.Swift)
             .WithMessage(CorrespondentBankDetailsConstants.SwiftMustContainOnlyLettersAndDigits);
 
         RuleFor(dto => dto.ForeignIban)

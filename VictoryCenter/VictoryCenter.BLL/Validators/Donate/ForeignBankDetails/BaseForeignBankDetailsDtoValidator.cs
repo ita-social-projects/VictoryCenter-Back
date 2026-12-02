@@ -21,7 +21,7 @@ public class BaseForeignBankDetailsDtoValidator : AbstractValidator<BaseForeignB
                 .PropertyMustHaveAMinimumLengthOfNCharacters(
                     nameof(ForeignBankDetailsDto.Swift),
                     ForeignBankDetailsConstants.Swift.MinLength))
-            .Matches(ForeignBankDetailsConstants.SwiftExpression)
+            .Matches(BankIdentifierPatterns.Swift)
             .WithMessage(ForeignBankDetailsConstants.SwiftMustContainOnlyLettersAndDigits);
 
         RuleFor(dto => dto.UkrainianIban)
@@ -37,7 +37,7 @@ public class BaseForeignBankDetailsDtoValidator : AbstractValidator<BaseForeignB
                 .PropertyMustHaveAMinimumLengthOfNCharacters(
                     nameof(ForeignBankDetailsDto.UkrainianIban),
                     ForeignBankDetailsConstants.UkrainianIban.MinLength))
-            .Matches(ForeignBankDetailsConstants.UahIbanExpression)
+            .Matches(BankIdentifierPatterns.UkrainianIban)
             .WithMessage(ForeignBankDetailsConstants.UkrainianIbanMustStartWithUaFollowedByDigits);
 
         RuleFor(dto => dto.Name)
