@@ -674,7 +674,7 @@ public static class ServicesConfiguration
         }
 
         var now = DateTimeOffset.UtcNow;
-        const string placeholderReferenceUrl = "https://victorycenter.online/hippotherapy";
+        const string placeholderReferenceUrl = "https://victorycenter.online/programmes";
 
         var page = new HippotherapyLandingPage
         {
