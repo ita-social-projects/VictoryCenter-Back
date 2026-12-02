@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using VictoryCenter.BLL.DTOs.Admin.Localization.TeamCategories;
+using VictoryCenter.BLL.Queries.Admin.Localization;
 using VictoryCenter.BLL.Queries.Admin.Localization.TeamCategories.GetByEntityId;
 using VictoryCenter.BLL.Queries.Admin.Localization.TeamCategories.GetByLanguageId;
 using VictoryCenter.WebAPI.Controllers.Common;
@@ -12,13 +13,13 @@ public class TeamCategoryLocalizationsController : PublicApiController
     [ProducesResponseType(typeof(List<TeamCategoryLocalizationDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetByEntityId(long id)
     {
-        return HandleResult(await Mediator.Send(new GetTeamCategoryLocalizationByEntityIdQuery(id)));
+        return HandleResult(await Mediator.Send(new GetTeamCategoryLocalizationByEntityIdQuery(id, LocalizationReadScope.Published)));
     }
 
     [HttpGet("languageId/{id:long}")]
     [ProducesResponseType(typeof(List<TeamCategoryLocalizationDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetByLanguageId(long id)
     {
-        return HandleResult(await Mediator.Send(new GetTeamCategoryLocalizationByLanguageIdQuery(id)));
+        return HandleResult(await Mediator.Send(new GetTeamCategoryLocalizationByLanguageIdQuery(id, LocalizationReadScope.Published)));
     }
 }

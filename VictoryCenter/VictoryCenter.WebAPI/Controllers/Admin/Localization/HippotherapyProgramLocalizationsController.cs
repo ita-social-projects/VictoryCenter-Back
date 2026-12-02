@@ -2,12 +2,28 @@ using Microsoft.AspNetCore.Mvc;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyProgram.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyProgram.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.HippotherapyProgram;
+using VictoryCenter.BLL.Queries.Admin.Localization.HippotherapyPrograms.GetByEntityId;
+using VictoryCenter.BLL.Queries.Admin.Localization.HippotherapyPrograms.GetByLanguageId;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
 public class HippotherapyProgramLocalizationsController : AuthorizedApiController
 {
+    [HttpGet("admin/entityId/{id:long}")]
+    [ProducesResponseType(typeof(IEnumerable<HippotherapyProgramLocalizationDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetByEntityId(long id)
+    {
+        return HandleResult(await Mediator.Send(new GetHippotherapyProgramLocalizationByEntityIdQuery(id)));
+    }
+
+    [HttpGet("admin/languageId/{id:long}")]
+    [ProducesResponseType(typeof(IEnumerable<HippotherapyProgramLocalizationDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetByLanguageId(long id)
+    {
+        return HandleResult(await Mediator.Send(new GetHippotherapyProgramLocalizationByLanguageIdQuery(id)));
+    }
+
     [HttpPost]
     [ProducesResponseType(typeof(HippotherapyProgramLocalizationDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

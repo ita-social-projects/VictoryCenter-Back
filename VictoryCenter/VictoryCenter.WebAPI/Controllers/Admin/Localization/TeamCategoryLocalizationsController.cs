@@ -3,12 +3,28 @@ using VictoryCenter.BLL.Commands.Admin.Localization.TeamCategories.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.TeamCategories.Delete;
 using VictoryCenter.BLL.Commands.Admin.Localization.TeamCategories.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.TeamCategories;
+using VictoryCenter.BLL.Queries.Admin.Localization.TeamCategories.GetByEntityId;
+using VictoryCenter.BLL.Queries.Admin.Localization.TeamCategories.GetByLanguageId;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
 public class TeamCategoryLocalizationsController : AuthorizedApiController
 {
+    [HttpGet("admin/entityId/{id:long}")]
+    [ProducesResponseType(typeof(List<TeamCategoryLocalizationDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetByEntityId(long id)
+    {
+        return HandleResult(await Mediator.Send(new GetTeamCategoryLocalizationByEntityIdQuery(id)));
+    }
+
+    [HttpGet("admin/languageId/{id:long}")]
+    [ProducesResponseType(typeof(List<TeamCategoryLocalizationDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetByLanguageId(long id)
+    {
+        return HandleResult(await Mediator.Send(new GetTeamCategoryLocalizationByLanguageIdQuery(id)));
+    }
+
     [HttpPost]
     [ProducesResponseType(typeof(TeamCategoryLocalizationDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

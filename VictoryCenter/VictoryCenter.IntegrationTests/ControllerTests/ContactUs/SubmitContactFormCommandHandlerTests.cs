@@ -65,7 +65,7 @@ public class SubmitContactFormCommandHandlerTests : BaseTestClass
     [Fact]
     public async Task SubmitContactForm_WithFailingCaptcha_ReturnsBadRequest()
     {
-        var client = Fixture.Factory.WithWebHostBuilder(builder =>
+        await using var factory = Fixture.Factory.WithWebHostBuilder(builder =>
         {
             builder.ConfigureAppConfiguration((_, config) =>
             {
@@ -75,7 +75,8 @@ public class SubmitContactFormCommandHandlerTests : BaseTestClass
                     ["CloudflareTurnstileCaptchaOptions:SecretKey"] = IntegrationTestConstants.CloudflareTurnstile.AlwaysFailsSecretKey
                 });
             });
-        }).CreateClient();
+        });
+        using var client = factory.CreateClient();
 
         var dto = new SubmitContactUsFormDto
         {

@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.DTOs.Admin.Localization.TeamCategories;
 using VictoryCenter.DAL.Entities.Localization;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
 
@@ -23,7 +24,7 @@ public class GetTeamCategoryLocalizationByLanguageIdHandler : IRequestHandler<Ge
     {
         var queryOptions = new QueryOptions<TeamCategoryLocalization>
         {
-            Filter = l => l.LanguageId == request.Id,
+            Filter = l => l.LanguageId == request.Id && (request.Scope == LocalizationReadScope.All || l.Entity.TeamMembers.Any(member => member.Status == Status.Published)),
             Include = l => l.Include(loc => loc.Language),
             AsNoTracking = true,
         };
