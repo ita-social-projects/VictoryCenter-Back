@@ -16,6 +16,8 @@ namespace VictoryCenter.BLL.Commands.Admin.MediaCoverageItems.Create;
 public class CreateMediaCoverageItemHandler
     : IRequestHandler<CreateMediaCoverageItemCommand, Result<MediaCoverageItemDto>>
 {
+    private const int MaxSaveAttempts = 3;
+
     private readonly IMapper _mapper;
     private readonly IRepositoryWrapper _repositoryWrapper;
     private readonly IValidator<CreateMediaCoverageItemCommand> _validator;
@@ -62,7 +64,7 @@ public class CreateMediaCoverageItemHandler
 
             await _repositoryWrapper.MediaCoverageItemsRepository.CreateAsync(entity);
 
-            if (await _repositoryWrapper.SaveChangesAsync() <= 0)
+            if (await SaveWithPriorityRetryAsync(entity) <= 0)
             {
                 return Result.Fail<MediaCoverageItemDto>(
                     ErrorMessagesConstants.FailedToCreateEntity(typeof(MediaCoverageItem)));
@@ -79,6 +81,28 @@ public class CreateMediaCoverageItemHandler
         {
             return Result.Fail<MediaCoverageItemDto>(
                 ex.Errors.Select(e => (IError)new ValidationError(e.PropertyName, e.ErrorMessage)));
+        }
+    }
+
+    // A concurrent create can take the same priority first; the unique index rejects ours, so take the next one.
+    private async Task<int> SaveWithPriorityRetryAsync(MediaCoverageItem entity)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await _repositoryWrapper.SaveChangesAsync();
+            }
+            catch (DbUpdateException) when (attempt < MaxSaveAttempts)
+            {
+                var priority = entity.Priority;
+                if (!await _repositoryWrapper.MediaCoverageItemsRepository.ExistsAsync(item => item.Priority == priority))
+                {
+                    throw;
+                }
+
+                entity.Priority = await _reorderService.GetNextDisplayOrderAsync<MediaCoverageItem>();
+            }
         }
     }
 }
