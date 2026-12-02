@@ -112,6 +112,21 @@ public class IntegrationTestDbFixture : IAsyncLifetime
         }
     }
 
+    public async Task ResetDatabaseAsync()
+    {
+        DbContext.ChangeTracker.Clear();
+        RecreateDirectory(BlobEnvironmentVariables.FullPath);
+        RecreateDirectory(PdfEnvironmentVariables.FullPath);
+        await DbContext.Database.EnsureDeletedAsync();
+        await DbContext.Database.EnsureCreatedAsync();
+        await Factory.Services.CreateInitialDataAsync();
+        HttpClient.Dispose();
+        HttpClient = Factory.CreateClient();
+        HttpClient.DefaultRequestHeaders.Authorization = await CreateAdminAuthorizationHeaderAsync(_scope.ServiceProvider);
+        InitializeSeeders();
+        await SeederManager.SeedAllAsync();
+    }
+
     private void InitializeServices()
     {
         Factory = new VictoryCenterWebApplicationFactory<Program>();

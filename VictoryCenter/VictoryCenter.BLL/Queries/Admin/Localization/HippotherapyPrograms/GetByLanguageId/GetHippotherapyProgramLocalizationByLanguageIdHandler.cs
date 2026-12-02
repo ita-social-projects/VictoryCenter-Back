@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.DTOs.Admin.Localization.HippotherapyProgram;
 using VictoryCenter.DAL.Entities.Localization;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
 
@@ -25,7 +26,7 @@ public class GetHippotherapyProgramLocalizationByLanguageIdHandler : IRequestHan
         var programLocalizations = (await _wrapper.HippotherapyProgramsLocalizationsRepository
             .GetAllAsync(new QueryOptions<HippotherapyProgramLocalization>()
             {
-                Filter = entity => request.Id == entity.LanguageId,
+                Filter = entity => request.Id == entity.LanguageId && (request.Scope == LocalizationReadScope.All || entity.Entity.Status == Status.Published),
                 Include = query => query.Include(entity => entity.Language),
                 AsNoTracking = true
             })).ToList();
