@@ -75,9 +75,10 @@ namespace VictoryCenter.DAL.Migrations
                 column: "ImageId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_MediaCoverageItems_Status_Priority",
+                name: "IX_MediaCoverageItems_Priority",
                 table: "MediaCoverageItems",
-                columns: new[] { "Status", "Priority" });
+                column: "Priority",
+                unique: true);
         }
 
         /// <inheritdoc />
