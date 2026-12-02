@@ -9,6 +9,11 @@ namespace VictoryCenter.DAL.Entities;
 [Auditable]
 public class Metric : BaseEntity, ITranslatedEntity<MetricLocalization>, IOrderableEntity
 {
+    /// <summary>
+    /// Name of the shadow property that stores the kind of metrics created by this backend version.
+    /// </summary>
+    public const string KindValueProperty = "KindValue";
+
     [Audited]
     public long StatisticId { get; set; }
 
@@ -20,6 +25,7 @@ public class Metric : BaseEntity, ITranslatedEntity<MetricLocalization>, IOrdera
     [Audited]
     public string Name { get; set; } = null!;
 
+    // Computed by the database, so it is saved only for new metrics, through KindValue.
     [Audited]
     public MetricKind Kind { get; set; }
 

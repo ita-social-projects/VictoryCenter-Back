@@ -12,8 +12,8 @@ using VictoryCenter.DAL.Data;
 namespace VictoryCenter.DAL.Migrations
 {
     [DbContext(typeof(VictoryCenterDbContext))]
-    [Migration("20261130211739_MakeMetricKindStored")]
-    partial class MakeMetricKindStored
+    [Migration("20261202193315_AddMetricKindValue")]
+    partial class AddMetricKindValue
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -3190,6 +3190,11 @@ namespace VictoryCenter.DAL.Migrations
                         .HasDefaultValue(false);
 
                     b.Property<int>("Kind")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("int")
+                        .HasComputedColumnSql("COALESCE([KindValue], CASE WHEN [Type] = 2 THEN 1 ELSE 0 END)", false);
+
+                    b.Property<int?>("KindValue")
                         .HasColumnType("int");
 
                     b.Property<string>("Name")
@@ -3210,6 +3215,11 @@ namespace VictoryCenter.DAL.Migrations
 
                     b.Property<long>("StatisticId")
                         .HasColumnType("bigint");
+
+                    b.Property<int>("Type")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<int>("Value")
                         .HasColumnType("int");

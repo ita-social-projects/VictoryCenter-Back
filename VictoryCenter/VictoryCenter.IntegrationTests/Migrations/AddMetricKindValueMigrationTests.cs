@@ -9,11 +9,11 @@ using VictoryCenter.IntegrationTests.StorageLifecycle;
 
 namespace VictoryCenter.IntegrationTests.Migrations;
 
-public class MakeMetricKindStoredMigrationTests : IAsyncLifetime
+public class AddMetricKindValueMigrationTests : IAsyncLifetime
 {
-    private const string DatabasePrefix = "VictoryCenter_MetricKindStoredMigrationTests_";
+    private const string DatabasePrefix = "VictoryCenter_MetricKindValueMigrationTests_";
     private const string PreviousMigration = "_AddMetricKind";
-    private const string TargetMigration = "_MakeMetricKindStored";
+    private const string TargetMigration = "_AddMetricKindValue";
 
     // Values of the legacy Type column.
     private const int Partners = 0;
@@ -51,7 +51,7 @@ public class MakeMetricKindStoredMigrationTests : IAsyncLifetime
     }
 
     [StorageSqlServerFact]
-    public async Task Up_StoresKindAndKeepsType()
+    public async Task Up_KeepsKindsComputedFromType()
     {
         var ids = await SeedStatisticAsync(TherapyHours, Raised, Partners, Programs);
 
@@ -59,7 +59,7 @@ public class MakeMetricKindStoredMigrationTests : IAsyncLifetime
 
         Assert.Equal(new[] { 0, 1, 0, 0 }, await GetValuesAsync("Kind", ids));
         Assert.Equal(new[] { TherapyHours, Raised, Partners, Programs }, await GetValuesAsync("Type", ids));
-        Assert.False(await IsKindComputedAsync());
+        Assert.Equal(0, await CountMetricsWithKindValueAsync());
     }
 
     [StorageSqlServerFact]
@@ -78,57 +78,61 @@ public class MakeMetricKindStoredMigrationTests : IAsyncLifetime
 
         Assert.Equal(before, afterUp);
         Assert.Equal(before, afterDown);
-        Assert.True(await IsKindComputedAsync());
+        Assert.False(await KindValueColumnExistsAsync());
     }
 
     [StorageSqlServerFact]
-    public async Task CurrentModel_InsertsMetricsWithoutType()
+    public async Task CurrentModel_SavesKindOfNewMetricsWithoutType()
     {
         var statisticId = await GetStatisticIdAsync((await SeedStatisticAsync(Partners))[0]);
         await MigrateAsync(_target);
 
-        var id = await InsertWithCurrentModelAsync(statisticId, MetricKind.RaisedFunds);
+        long[] ids =
+        [
+            await InsertWithCurrentModelAsync(statisticId, MetricKind.RaisedFunds),
+            await InsertWithCurrentModelAsync(statisticId, MetricKind.Standard),
+        ];
 
-        Assert.Equal(new[] { 1 }, await GetValuesAsync("Kind", [id]));
-        Assert.Equal(new[] { 0 }, await GetValuesAsync("Type", [id]));
+        Assert.Equal(new[] { 1, 0 }, await GetValuesAsync("Kind", ids));
+        Assert.Equal(new[] { 0, 0 }, await GetValuesAsync("Type", ids));
     }
 
     [StorageSqlServerFact]
     public async Task Down_SetsTypeSoThatComputedKindKeepsSavedKinds()
     {
-        var ids = await SeedStatisticAsync(Partners, Raised, Programs);
-        var statisticId = await GetStatisticIdAsync(ids[0]);
-        await MigrateAsync(_target);
-
-        // Kinds saved by the current backend: a swap and a new RaisedFunds metric, none of which update Type.
-        await using (var context = Context())
-        {
-            await context.Database.ExecuteSqlRawAsync("UPDATE Metrics SET Kind = 1 WHERE Id = {0}", ids[0]);
-            await context.Database.ExecuteSqlRawAsync("UPDATE Metrics SET Kind = 0 WHERE Id = {0}", ids[1]);
-        }
-
-        var insertedId = await InsertWithCurrentModelAsync(statisticId, MetricKind.RaisedFunds);
-
-        await MigrateAsync(_previous);
-
-        long[] all = [.. ids, insertedId];
-        Assert.Equal(new[] { 1, 0, 0, 1 }, await GetValuesAsync("Kind", all));
-        Assert.Equal(new[] { Raised, Partners, Programs, Raised }, await GetValuesAsync("Type", all));
-    }
-
-    [StorageSqlServerFact]
-    public async Task PreviousBackendModel_CanReadInsertAndUpdateMetricsAfterUp()
-    {
         var ids = await SeedStatisticAsync(Partners, Raised);
         var statisticId = await GetStatisticIdAsync(ids[0]);
         await MigrateAsync(_target);
+        long[] all =
+        [
+            .. ids,
+            await InsertWithCurrentModelAsync(statisticId, MetricKind.RaisedFunds),
+            await InsertWithCurrentModelAsync(statisticId, MetricKind.Standard),
+        ];
 
+        await MigrateAsync(_previous);
+
+        Assert.Equal(new[] { 0, 1, 1, 0 }, await GetValuesAsync("Kind", all));
+        Assert.Equal(new[] { Partners, Raised, Raised, Partners }, await GetValuesAsync("Type", all));
+    }
+
+    [StorageSqlServerFact]
+    public async Task PreviousBackendModel_KeepsMetricCompositionAfterUp()
+    {
+        // A block missing its Raised Funds metric, partly created by the current backend.
+        var ids = await SeedStatisticAsync(Partners, Programs);
+        var statisticId = await GetStatisticIdAsync(ids[0]);
+        await MigrateAsync(_target);
+        await InsertWithCurrentModelAsync(statisticId, MetricKind.Standard);
+
+        // The #4940 backend reads the kinds, updates a metric and inserts the missing Raised Funds metric,
+        // setting only Type, as its startup seeding does.
         await using (var previous = PreviousContext())
         {
             var metrics = await previous.Metrics.Where(m => m.StatisticId == statisticId).OrderBy(m => m.Priority).ToListAsync();
-            Assert.Equal([MetricKind.Standard, MetricKind.RaisedFunds], metrics.Select(m => m.Kind));
+            Assert.All(metrics, metric => Assert.Equal(MetricKind.Standard, metric.Kind));
 
-            metrics[1].Value = 777;
+            metrics[0].Value = 777;
             var inserted = new PreviousMetric
             {
                 StatisticId = statisticId,
@@ -138,20 +142,21 @@ public class MakeMetricKindStoredMigrationTests : IAsyncLifetime
                 CreatedAt = DateTimeOffset.UtcNow,
             };
             previous.Metrics.Add(inserted);
-            previous.Entry(inserted).Property("Type").CurrentValue = Programs;
+            previous.Entry(inserted).Property("Type").CurrentValue = Raised;
             await previous.SaveChangesAsync();
+            Assert.Equal(MetricKind.RaisedFunds, inserted.Kind);
         }
 
-        await using (var context = Context())
-        {
-            var metrics = await context.Metrics.AsNoTracking()
-                .Where(m => m.StatisticId == statisticId)
-                .OrderBy(m => m.Priority)
-                .ToListAsync();
-            Assert.Equal([MetricKind.Standard, MetricKind.RaisedFunds, MetricKind.Standard], metrics.Select(m => m.Kind));
-            Assert.Equal(777, metrics[1].Value);
-            Assert.Equal("Inserted by previous backend", metrics[2].Name);
-        }
+        await using var context = Context();
+        var stored = await context.Metrics.AsNoTracking()
+            .Where(m => m.StatisticId == statisticId)
+            .OrderBy(m => m.Priority)
+            .ToListAsync();
+        Assert.Equal(
+            [MetricKind.Standard, MetricKind.Standard, MetricKind.Standard, MetricKind.RaisedFunds],
+            stored.Select(m => m.Kind));
+        Assert.Equal(777, stored[0].Value);
+        Assert.Equal("Inserted by previous backend", stored[3].Name);
     }
 
     public async Task DisposeAsync()
@@ -304,11 +309,19 @@ public class MakeMetricKindStoredMigrationTests : IAsyncLifetime
         return values;
     }
 
-    private async Task<bool> IsKindComputedAsync()
+    private async Task<int> CountMetricsWithKindValueAsync()
+    {
+        await using var context = Context();
+        return (await context.Database
+            .SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM Metrics WHERE KindValue IS NOT NULL")
+            .ToListAsync()).Single();
+    }
+
+    private async Task<bool> KindValueColumnExistsAsync()
     {
         await using var context = Context();
         var rows = await context.Database
-            .SqlQueryRaw<int>("SELECT CAST(is_computed AS int) AS Value FROM sys.columns WHERE object_id = OBJECT_ID(N'Metrics') AND name = N'Kind'")
+            .SqlQueryRaw<int>("SELECT CASE WHEN COL_LENGTH(N'Metrics', N'KindValue') IS NULL THEN 0 ELSE 1 END AS Value")
             .ToListAsync();
         return rows.Single() == 1;
     }

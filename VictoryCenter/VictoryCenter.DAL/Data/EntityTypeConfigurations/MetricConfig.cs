@@ -6,6 +6,8 @@ namespace VictoryCenter.DAL.Data.EntityTypeConfigurations;
 
 internal class MetricConfig : IEntityTypeConfiguration<Metric>
 {
+    private const string LegacyTypeColumn = "Type";
+
     public void Configure(EntityTypeBuilder<Metric> entity)
     {
         entity
@@ -23,9 +25,21 @@ internal class MetricConfig : IEntityTypeConfiguration<Metric>
             .Property(e => e.Name)
             .IsRequired();
 
+        // Kind stays computed until the legacy Type column is dropped (#5095): the #4940 backend writes only Type,
+        // so a metric it inserts after a rollback still gets the right kind. This version writes KindValue instead.
         entity
             .Property(e => e.Kind)
-            .IsRequired();
+            .HasComputedColumnSql(
+                "COALESCE([KindValue], CASE WHEN [Type] = 2 THEN 1 ELSE 0 END)",
+                stored: false);
+
+        entity
+            .Property<int?>(Metric.KindValueProperty);
+
+        // Mapped only so that the schema matches the database; it is never read or written.
+        entity
+            .Property<int>(LegacyTypeColumn)
+            .HasDefaultValue(0);
 
         entity
             .Property(e => e.Prefix);
