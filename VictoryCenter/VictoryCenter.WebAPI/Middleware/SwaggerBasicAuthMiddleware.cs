@@ -31,59 +31,17 @@ public class SwaggerBasicAuthMiddleware(
             return;
         }
 
-        var authorization = context.Request.Headers.Authorization.ToString();
-
-        if (AuthenticationHeaderValue.TryParse(authorization, out var header) &&
-            header.Scheme.Equals("Basic", StringComparison.OrdinalIgnoreCase) &&
-            !string.IsNullOrEmpty(header.Parameter))
+        try
         {
-            try
+            if (await AuthenticateRequestAsync(context, userManager))
             {
-                var credentials = Encoding.UTF8.GetString(Convert.FromBase64String(header.Parameter));
-
-                var separatorIndex = credentials.IndexOf(':');
-
-                if (separatorIndex >= 0)
-                {
-                    var email = credentials[..separatorIndex];
-                    var password = credentials[(separatorIndex + 1)..];
-
-                    var admin = await userManager.FindByEmailAsync(email);
-
-                    if (admin is null)
-                    {
-                        PerformDummyPasswordCheck(password);
-                    }
-                    else if (await userManager.IsLockedOutAsync(admin))
-                    {
-                        PerformDummyPasswordCheck(password);
-                        LogLockedOutAttempt(admin.Id, context);
-                    }
-                    else if (await userManager.CheckPasswordAsync(admin, password))
-                    {
-                        var resetResult = await userManager.ResetAccessFailedCountAsync(admin);
-                        if (resetResult.Succeeded)
-                        {
-                            await next(context);
-                            return;
-                        }
-
-                        LogIdentityFailure("Failed access count was not reset", admin.Id, resetResult);
-                    }
-                    else
-                    {
-                        var accessFailedResult = await userManager.AccessFailedAsync(admin);
-                        if (!accessFailedResult.Succeeded)
-                        {
-                            LogIdentityFailure("Failed Swagger access attempt was not recorded", admin.Id, accessFailedResult);
-                        }
-                    }
-                }
+                await next(context);
+                return;
             }
-            catch (FormatException ex)
-            {
-                logger.LogWarning(ex, "Swagger authentication failed: invalid Base64 credentials.");
-            }
+        }
+        catch (FormatException ex)
+        {
+            logger.LogWarning(ex, "Swagger authentication failed: invalid Base64 credentials.");
         }
 
         logger.LogWarning(
@@ -93,6 +51,68 @@ public class SwaggerBasicAuthMiddleware(
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
         context.Response.Headers.WWWAuthenticate =
             "Basic realm=\"Swagger Documentation\"";
+    }
+
+    private async Task<bool> AuthenticateRequestAsync(HttpContext context, UserManager<AdminUser> userManager)
+    {
+        var authorization = context.Request.Headers.Authorization.ToString();
+        if (!AuthenticationHeaderValue.TryParse(authorization, out var header) ||
+            !header.Scheme.Equals("Basic", StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrEmpty(header.Parameter))
+        {
+            return false;
+        }
+
+        var credentials = Encoding.UTF8.GetString(Convert.FromBase64String(header.Parameter));
+        var separatorIndex = credentials.IndexOf(':');
+        if (separatorIndex < 0)
+        {
+            return false;
+        }
+
+        var email = credentials[..separatorIndex];
+        var password = credentials[(separatorIndex + 1)..];
+        return await ValidateCredentialsAsync(email, password, context, userManager);
+    }
+
+    private async Task<bool> ValidateCredentialsAsync(
+        string email,
+        string password,
+        HttpContext context,
+        UserManager<AdminUser> userManager)
+    {
+        var admin = await userManager.FindByEmailAsync(email);
+        if (admin is null)
+        {
+            PerformDummyPasswordCheck(password);
+            return false;
+        }
+
+        if (await userManager.IsLockedOutAsync(admin))
+        {
+            PerformDummyPasswordCheck(password);
+            LogLockedOutAttempt(admin.Id, context);
+            return false;
+        }
+
+        if (!await userManager.CheckPasswordAsync(admin, password))
+        {
+            var accessFailedResult = await userManager.AccessFailedAsync(admin);
+            if (!accessFailedResult.Succeeded)
+            {
+                LogIdentityFailure("Failed Swagger access attempt was not recorded", admin.Id, accessFailedResult);
+            }
+
+            return false;
+        }
+
+        var resetResult = await userManager.ResetAccessFailedCountAsync(admin);
+        if (!resetResult.Succeeded)
+        {
+            LogIdentityFailure("Failed access count was not reset", admin.Id, resetResult);
+        }
+
+        return resetResult.Succeeded;
     }
 
     private static void PerformDummyPasswordCheck(string password)

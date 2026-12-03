@@ -128,7 +128,6 @@ public class SwaggerAuthMiddlewareTest(IntegrationTestDbFixture fixture) : IAsyn
         });
 
         _factories.Add(factory);
-
         var client = factory.CreateClient();
         client.BaseAddress = new Uri("https://localhost");
 

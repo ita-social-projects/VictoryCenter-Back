@@ -1,15 +1,18 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Donate.SupportOptions.Create;
 using VictoryCenter.BLL.Commands.Admin.Donate.SupportOptions.Delete;
 using VictoryCenter.BLL.Commands.Admin.Donate.SupportOptions.Update;
 using VictoryCenter.BLL.DTOs.Admin.Donate.SupportOptions;
 using VictoryCenter.BLL.Queries.Admin.Donate.SupportOptions.GetAll;
 using VictoryCenter.DAL.Enums;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Attributes;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[RequireContentLock(ContentLockConstants.SupportOptionsResourceType)]
 public class SupportOptionsController : AuthorizedApiController
 {
     [HttpPost]

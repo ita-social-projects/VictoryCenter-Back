@@ -1,13 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.FeedbackReviews.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.FeedbackReviews.Delete;
 using VictoryCenter.BLL.Commands.Admin.Localization.FeedbackReviews.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.FeedbackReviews;
 using VictoryCenter.BLL.Queries.Admin.Localization.FeedbackReviews.GetByEntityId;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
+[RequireContentLock(ContentLockConstants.FeedbackReviewResourceType)]
 public class FeedbackReviewLocalizationsController : AuthorizedApiController
 {
     [HttpGet("entityId/{entityId:long}")]

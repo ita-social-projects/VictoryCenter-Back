@@ -17,7 +17,7 @@ public class BaseUahBankDetailsDtoValidator : AbstractValidator<BaseUahBankDetai
             .MinimumLength(UahBankDetailsConstants.Edrpou.MinLength)
             .WithMessage(ErrorMessagesConstants
                 .PropertyMustHaveAMinimumLengthOfNCharacters(nameof(UahBankDetailsDto.Edrpou), UahBankDetailsConstants.Edrpou.MinLength))
-            .Matches(ErrorMessagesConstants.OnlyDigitsExpression)
+            .Matches(BankIdentifierPatterns.Digits)
             .WithMessage(ErrorMessagesConstants
                 .PropertyMustContainOnlyDigits(nameof(UahBankDetailsDto.Edrpou)));
 
@@ -30,7 +30,7 @@ public class BaseUahBankDetailsDtoValidator : AbstractValidator<BaseUahBankDetai
             .MinimumLength(UahBankDetailsConstants.UkrainianIban.MinLength)
             .WithMessage(ErrorMessagesConstants
                 .PropertyMustHaveAMinimumLengthOfNCharacters(nameof(UahBankDetailsDto.UkrainianIban), UahBankDetailsConstants.UkrainianIban.MinLength))
-            .Matches(UahBankDetailsConstants.UahIbanExpression)
+            .Matches(BankIdentifierPatterns.UkrainianIban)
             .WithMessage(UahBankDetailsConstants.UkrainianIbanMustStartWithUaFollowedByDigits);
 
         RuleFor(dto => dto.Name)

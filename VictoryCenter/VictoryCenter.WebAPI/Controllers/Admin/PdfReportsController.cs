@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.PdfReports.Create;
 using VictoryCenter.BLL.Commands.Admin.PdfReports.Delete;
 using VictoryCenter.BLL.Commands.Admin.PdfReports.GenerateTicket;
@@ -11,6 +12,7 @@ using VictoryCenter.BLL.DTOs.Common;
 using VictoryCenter.BLL.Queries.Admin.PdfReports.GetPreviewTicket;
 using VictoryCenter.BLL.Queries.Admin.PdfReports.GetAll;
 using VictoryCenter.BLL.Queries.Admin.PdfReports.GetById;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 using VictoryCenter.WebAPI.Extensions;
 using VictoryCenter.WebAPI.Utils.ActionResults;
@@ -20,6 +22,7 @@ namespace VictoryCenter.WebAPI.Controllers.Admin;
 public class PdfReportsController : AuthorizedApiController
 {
     [HttpPost]
+    [RequireContentLock(ContentLockConstants.ReportDataResourceType)]
     [ProducesResponseType(typeof(PdfReportDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreatePdfReport([FromForm] CreatePdfReportDto request)
@@ -74,6 +77,7 @@ public class PdfReportsController : AuthorizedApiController
     }
 
     [HttpPut("{id}")]
+    [RequireContentLock(ContentLockConstants.ReportDataResourceType)]
     [ProducesResponseType(typeof(PdfReportDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -83,6 +87,7 @@ public class PdfReportsController : AuthorizedApiController
     }
 
     [HttpDelete("{id}")]
+    [RequireContentLock(ContentLockConstants.ReportDataResourceType)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeletePdfReport(long id)
@@ -91,6 +96,7 @@ public class PdfReportsController : AuthorizedApiController
     }
 
     [HttpPut("reorder")]
+    [RequireContentLock(ContentLockConstants.ReportDataResourceType)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

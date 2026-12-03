@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.HippotherapyLandingPage.Update;
 using VictoryCenter.BLL.DTOs.Admin.HippotherapyLandingPage;
 using VictoryCenter.BLL.Queries.Admin.HippotherapyLandingPage.Get;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
 [Route("api/HippotherapyPage")]
+[RequireContentLock(ContentLockConstants.HippotherapyLandingPageResourceType)]
 public class HippotherapyLandingPageController : AuthorizedApiController
 {
     [HttpGet]

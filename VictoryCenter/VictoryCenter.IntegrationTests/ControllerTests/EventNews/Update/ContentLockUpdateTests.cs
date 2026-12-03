@@ -30,9 +30,11 @@ public class ContentLockUpdateTests : BaseTestClass
             .SingleAsync();
         var update = new UpdateEventNewsDto { Status = Status.Draft, CategoryId = 1 };
 
-        var missingLockResponse = await Fixture.HttpClient.PutAsJsonAsync("/api/EventNews/1", update);
+        using var unmodifiedClient = Fixture.Factory.CreateClient();
+        unmodifiedClient.DefaultRequestHeaders.Authorization = Fixture.HttpClient.DefaultRequestHeaders.Authorization;
+        var missingLockResponse = await unmodifiedClient.PutAsJsonAsync("/api/EventNews/1", update);
         using var invalidLockRequest = CreateLockedRequest("/api/EventNews/1", update, "not-a-lock", "missing-connection");
-        var invalidLockResponse = await Fixture.HttpClient.SendAsync(invalidLockRequest);
+        var invalidLockResponse = await unmodifiedClient.SendAsync(invalidLockRequest);
 
         Assert.Equal(HttpStatusCode.Locked, missingLockResponse.StatusCode);
         Assert.Equal(HttpStatusCode.Locked, invalidLockResponse.StatusCode);

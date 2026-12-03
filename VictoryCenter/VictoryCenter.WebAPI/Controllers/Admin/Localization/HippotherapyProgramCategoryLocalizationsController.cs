@@ -1,13 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyProgramCategories.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyProgramCategories.Delete;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyProgramCategories.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.HippotherapyProgramCategories;
 using VictoryCenter.BLL.Queries.Admin.Localization.HippotherapyProgramCategories.GetByEntityId;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
+[RequireContentLock(ContentLockConstants.HippotherapyProgramCategoryResourceType)]
 public class HippotherapyProgramCategoryLocalizationsController : AuthorizedApiController
 {
     [HttpGet("{entityId:long}")]

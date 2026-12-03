@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.ImpactStatistics.ReorderMetrics;
 using VictoryCenter.BLL.Commands.Admin.ImpactStatistics.ToggleMetricVisibility;
 using VictoryCenter.BLL.Commands.Admin.ImpactStatistics.UpdateSingleMetric;
@@ -7,10 +8,12 @@ using VictoryCenter.BLL.Commands.Admin.MainPage.Update;
 using VictoryCenter.BLL.DTOs.Admin.ImpactStatistics.Metrics;
 using VictoryCenter.BLL.DTOs.Admin.MainPages;
 using VictoryCenter.BLL.Queries.Public.MainPage.GetMainPage;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[RequireContentLock(ContentLockConstants.MainPageResourceType)]
 public class MainPageController : AuthorizedApiController
 {
     [HttpGet("admin")]

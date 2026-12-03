@@ -3,7 +3,7 @@ using Moq;
 using VictoryCenter.BLL.DTOs.Admin.CompanyProfileContacts;
 using VictoryCenter.BLL.DTOs.Admin.CompanyProfileRequisites;
 using VictoryCenter.BLL.DTOs.Admin.CompanyProfiles;
-using VictoryCenter.BLL.Queries.Public.CompanyProfile.Get;
+using VictoryCenter.BLL.Queries.Admin.CompanyProfile.Get;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Interfaces.CompanyProfile;

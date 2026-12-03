@@ -10,9 +10,9 @@ namespace VictoryCenter.DAL.Entities;
 public class Metric : BaseEntity, ITranslatedEntity<MetricLocalization>, IOrderableEntity
 {
     /// <summary>
-    /// Name of the shadow property mapped to the legacy Type column (see <see cref="LegacyMetricType"/>).
+    /// Name of the shadow property that stores the kind of metrics created by this backend version.
     /// </summary>
-    public const string LegacyTypeProperty = "Type";
+    public const string KindValueProperty = "KindValue";
 
     [Audited]
     public long StatisticId { get; set; }
@@ -25,7 +25,7 @@ public class Metric : BaseEntity, ITranslatedEntity<MetricLocalization>, IOrdera
     [Audited]
     public string Name { get; set; } = null!;
 
-    // Computed by the database from the legacy Type column, so changes made in code are not saved.
+    // Computed by the database, so it is saved only for new metrics, through KindValue.
     [Audited]
     public MetricKind Kind { get; set; }
 

@@ -1,13 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.EventNewsCategories.Create;
 using VictoryCenter.BLL.Commands.Admin.EventNewsCategories.Delete;
 using VictoryCenter.BLL.Commands.Admin.EventNewsCategories.Update;
 using VictoryCenter.BLL.DTOs.Admin.EventNewsCategories;
 using VictoryCenter.BLL.Queries.Admin.EventNewsCategories.GetAll;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[RequireContentLock(ContentLockConstants.EventNewsCategoryResourceType)]
 public class EventNewsCategoriesController : AuthorizedApiController
 {
     [HttpGet]

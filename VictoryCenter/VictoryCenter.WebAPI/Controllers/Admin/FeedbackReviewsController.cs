@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.FeedbackReviews.Create;
 using VictoryCenter.BLL.Commands.Admin.FeedbackReviews.Delete;
 using VictoryCenter.BLL.Commands.Admin.FeedbackReviews.Update;
@@ -7,11 +8,13 @@ using VictoryCenter.BLL.DTOs.Common;
 using VictoryCenter.BLL.Queries.Admin.FeedbackReviews.GetByFilters;
 using VictoryCenter.BLL.Queries.Admin.FeedbackReviews.GetById;
 using VictoryCenter.BLL.Queries.Admin.FeedbackReviews.Search;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 using VictoryCenter.BLL.Commands.Admin.FeedbackReviews.Reorder;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[RequireContentLock(ContentLockConstants.FeedbackReviewResourceType)]
 public class FeedbackReviewsController : AuthorizedApiController
 {
     [HttpGet]

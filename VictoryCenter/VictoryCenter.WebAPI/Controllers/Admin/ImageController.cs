@@ -7,11 +7,13 @@ using VictoryCenter.BLL.Commands.Admin.Images.Update;
 using VictoryCenter.BLL.DTOs.Admin.Images;
 using VictoryCenter.BLL.Queries.Admin.Images.GetById;
 using VictoryCenter.BLL.Queries.Admin.Images.GetByName;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 using VictoryCenter.WebAPI.Extensions;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[RequireContentLock(ContentLockConstants.ImageResourceType)]
 public class ImageController : AuthorizedApiController
 {
     [HttpPost]

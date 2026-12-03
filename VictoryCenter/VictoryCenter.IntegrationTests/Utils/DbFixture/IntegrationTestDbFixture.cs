@@ -20,19 +20,16 @@ public class IntegrationTestDbFixture : IAsyncLifetime
     private const string TestAdminEmail = "testadmin@victorycenter.com";
     private const string TestAdminPassword = "TestPassword123!";
 
-    private IServiceScope _scope;
+    private IServiceScope? _scope;
 
     public IntegrationTestDbFixture()
     {
-        Factory = new VictoryCenterWebApplicationFactory<Program>();
-        _scope = Factory.Services.CreateScope();
-        HttpClient = Factory.CreateClient();
     }
 
-    public VictoryCenterWebApplicationFactory<Program> Factory { get; private set; }
+    public VictoryCenterWebApplicationFactory<Program> Factory { get; private set; } = null!;
     public BlobEnvironmentVariables BlobEnvironmentVariables { get; private set; } = null!;
     public PdfEnvironmentVariables PdfEnvironmentVariables { get; private set; } = null!;
-    public HttpClient HttpClient { get; private set; }
+    public HttpClient HttpClient { get; private set; } = null!;
     public VictoryCenterDbContext DbContext { get; private set; } = null!;
     public SeederManager SeederManager { get; private set; } = null!;
 
@@ -52,24 +49,14 @@ public class IntegrationTestDbFixture : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        if (SeederManager != null)
-        {
-            await SeederManager.DisposeAllAsync();
-        }
+        await DisposeCurrentApplicationAsync();
 
-        DbContext?.Dispose();
-
-        if (Factory != null)
-        {
-            await Factory.DisposeAsync();
-        }
-
-        if (Directory.Exists(BlobEnvironmentVariables.FullPath))
+        if (BlobEnvironmentVariables is not null && Directory.Exists(BlobEnvironmentVariables.FullPath))
         {
             Directory.Delete(BlobEnvironmentVariables.FullPath, recursive: true);
         }
 
-        if (Directory.Exists(PdfEnvironmentVariables.FullPath))
+        if (PdfEnvironmentVariables is not null && Directory.Exists(PdfEnvironmentVariables.FullPath))
         {
             Directory.Delete(PdfEnvironmentVariables.FullPath, recursive: true);
         }
@@ -91,16 +78,16 @@ public class IntegrationTestDbFixture : IAsyncLifetime
 
     public async Task CreateFreshWebApplicationAsync()
     {
-        if (Factory != null)
-        {
-            await Factory.DisposeAsync();
-        }
-
+        await DisposeCurrentApplicationAsync();
         InitializeServices();
         Directory.CreateDirectory(PdfEnvironmentVariables.FullPath);
         await InitializeDatabaseAsync();
         InitializeSeeders();
-        await SeederManager.SeedAllAsync();
+        if (!await SeederManager.SeedAllAsync())
+        {
+            throw new InvalidOperationException(
+                "Integration test database seeding failed; refusing to run tests against incomplete data.");
+        }
     }
 
     public async Task ResetDatabaseAsync()
@@ -111,18 +98,25 @@ public class IntegrationTestDbFixture : IAsyncLifetime
         await DbContext.Database.EnsureDeletedAsync();
         await DbContext.Database.EnsureCreatedAsync();
         await Factory.Services.CreateInitialDataAsync();
+
         HttpClient.Dispose();
-        HttpClient = Factory.CreateClient();
-        HttpClient.DefaultRequestHeaders.Authorization = await CreateAdminAuthorizationHeaderAsync(_scope.ServiceProvider);
+        HttpClient = Factory.CreateDefaultClient(new ContentLockTestHandler(Factory.Services));
+        var scope = _scope ?? throw new InvalidOperationException("Integration test service scope is not initialized.");
+        HttpClient.DefaultRequestHeaders.Authorization = await CreateAdminAuthorizationHeaderAsync(scope.ServiceProvider);
+
         InitializeSeeders();
-        await SeederManager.SeedAllAsync();
+        if (!await SeederManager.SeedAllAsync())
+        {
+            throw new InvalidOperationException(
+                "Integration test database seeding failed; refusing to run tests against incomplete data.");
+        }
     }
 
     private void InitializeServices()
     {
         Factory = new VictoryCenterWebApplicationFactory<Program>();
         _scope = Factory.Services.CreateScope();
-        HttpClient = Factory.CreateClient();
+        HttpClient = Factory.CreateDefaultClient(new ContentLockTestHandler(Factory.Services));
 
         var options = _scope.ServiceProvider.GetRequiredService<IOptions<BlobEnvironmentVariables>>();
         var pdfOptions = _scope.ServiceProvider.GetRequiredService<IOptions<PdfEnvironmentVariables>>();
@@ -132,15 +126,31 @@ public class IntegrationTestDbFixture : IAsyncLifetime
         DbContext = _scope.ServiceProvider.GetRequiredService<VictoryCenterDbContext>();
     }
 
+    private async Task DisposeCurrentApplicationAsync()
+    {
+        HttpClient?.Dispose();
+        _scope?.Dispose();
+        _scope = null;
+        if (Factory is not null)
+        {
+            await Factory.DisposeAsync();
+            Factory = null!;
+        }
+
+        SeederManager = null!;
+    }
+
     private async Task InitializeDatabaseAsync()
     {
+        var scope = _scope ?? throw new InvalidOperationException("Integration test service scope is not initialized.");
         await DbContext.Database.EnsureCreatedAsync();
-        HttpClient.DefaultRequestHeaders.Authorization = await CreateAdminAuthorizationHeaderAsync(_scope.ServiceProvider);
+        HttpClient.DefaultRequestHeaders.Authorization = await CreateAdminAuthorizationHeaderAsync(scope.ServiceProvider);
     }
 
     private void InitializeSeeders()
     {
-        SeederManager = new SeederManager(_scope.ServiceProvider);
+        var scope = _scope ?? throw new InvalidOperationException("Integration test service scope is not initialized.");
+        SeederManager = new SeederManager(scope.ServiceProvider);
     }
 
     private static async Task<AdminUser> EnsureTestAdminUserAsync(IServiceProvider serviceProvider)

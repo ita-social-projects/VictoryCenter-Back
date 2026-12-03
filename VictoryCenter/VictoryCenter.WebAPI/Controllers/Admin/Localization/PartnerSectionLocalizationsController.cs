@@ -1,13 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.PartnerSections.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.PartnerSections.Delete;
 using VictoryCenter.BLL.Commands.Admin.Localization.PartnerSections.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.PartnerSections;
 using VictoryCenter.BLL.Queries.Admin.Localization.PartnerSections.GetByLanguageId;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
+[RequireContentLock(ContentLockConstants.PartnerSectionResourceType)]
 public class PartnerSectionLocalizationsController : AuthorizedApiController
 {
     [HttpGet("{entityId:long}/{languageId:long}")]

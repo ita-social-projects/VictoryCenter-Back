@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.ReportProgramExpendituresRecords.BatchSave;
 using VictoryCenter.BLL.Commands.Admin.ReportProgramExpendituresRecords.BulkDelete;
 using VictoryCenter.BLL.Commands.Admin.ReportProgramExpendituresRecords.Create;
@@ -8,10 +9,12 @@ using VictoryCenter.BLL.Commands.Admin.ReportProgramExpendituresRecords.Update;
 using VictoryCenter.BLL.DTOs.Admin.ReportProgramExpendituresRecords;
 using VictoryCenter.BLL.Queries.Admin.ReportProgramExpendituresRecords.GetAll;
 using VictoryCenter.BLL.Queries.Admin.ReportProgramExpendituresRecords.GetSummary;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[RequireContentLock(ContentLockConstants.ReportDataResourceType)]
 public class ReportProgramExpendituresRecordsController : AuthorizedApiController
 {
     [HttpPost]

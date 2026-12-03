@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.PdfSection.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.PdfSection.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.PdfSection;
 using VictoryCenter.BLL.Queries.Admin.Localization.PdfSection.Get;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
+[RequireContentLock(ContentLockConstants.ReportDataResourceType)]
 public class PdfSectionLocalizationsController : AuthorizedApiController
 {
     [HttpGet]

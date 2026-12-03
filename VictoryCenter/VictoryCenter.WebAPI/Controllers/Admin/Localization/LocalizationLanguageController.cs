@@ -1,13 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.Languages.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.Languages.Delete;
 using VictoryCenter.BLL.Commands.Admin.Localization.Languages.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.Languages;
 using VictoryCenter.BLL.DTOs.Common;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
+[RequireContentLock(ContentLockConstants.LocalizationLanguageResourceType)]
 public class LocalizationLanguageController : AuthorizedApiController
 {
     [HttpPost]

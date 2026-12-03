@@ -6,7 +6,6 @@ using VictoryCenter.BLL.Commands.Admin.EventNews.Update;
 using VictoryCenter.BLL.Commands.Admin.EventNews.Reorder;
 using VictoryCenter.BLL.DTOs.Admin.EventNews;
 using VictoryCenter.BLL.DTOs.Common;
-using VictoryCenter.BLL.Interfaces.Concurrency;
 using VictoryCenter.BLL.Queries.Admin.EventNews.GetByFilters;
 using VictoryCenter.BLL.Queries.Admin.EventNews.GetById;
 using VictoryCenter.BLL.Queries.Admin.EventNews.Search;
@@ -17,13 +16,6 @@ namespace VictoryCenter.WebAPI.Controllers.Admin;
 
 public class EventNewsController : AuthorizedApiController
 {
-    private readonly IContentLockUpdateCompletionService _contentLockUpdateCompletionService;
-
-    public EventNewsController(IContentLockUpdateCompletionService contentLockUpdateCompletionService)
-    {
-        _contentLockUpdateCompletionService = contentLockUpdateCompletionService;
-    }
-
     [HttpGet]
     [ProducesResponseType(typeof(PaginationResult<EventNewsDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -76,18 +68,7 @@ public class EventNewsController : AuthorizedApiController
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status423Locked)]
     public async Task<IActionResult> UpdateEventNews(long id, [FromBody] UpdateEventNewsDto updateEventNewsDto)
     {
-        var result = await Mediator.Send(new UpdateEventNewsCommand(id, updateEventNewsDto));
-        if (result.IsSuccess)
-        {
-            await _contentLockUpdateCompletionService.CompleteAsync(
-                new()
-                {
-                    ResourceType = ContentLockConstants.EventNewsResourceType,
-                    ResourceId = id,
-                });
-        }
-
-        return HandleResult(result);
+        return HandleResult(await Mediator.Send(new UpdateEventNewsCommand(id, updateEventNewsDto)));
     }
 
     [HttpPut("reorder")]

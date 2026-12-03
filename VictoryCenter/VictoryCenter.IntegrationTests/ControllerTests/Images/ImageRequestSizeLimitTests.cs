@@ -20,6 +20,8 @@ using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Images.Create;
 using VictoryCenter.BLL.DTOs.Admin.Images;
 using VictoryCenter.BLL.DTOs.Common;
+using VictoryCenter.BLL.Interfaces.Concurrency;
+using VictoryCenter.BLL.Options;
 using VictoryCenter.WebAPI.Controllers.Admin;
 using VictoryCenter.WebAPI.Extensions;
 using VictoryCenter.WebAPI.Middleware;
@@ -48,6 +50,7 @@ public class ImageRequestSizeLimitTests
         builder.Services.AddControllers().AddApplicationPart(typeof(ImageController).Assembly);
         builder.Services.AddOptions<LogRedactionOptions>();
         builder.Services.AddSingleton<IRequestLogSanitizer, RequestLogSanitizer>();
+        AddContentLockFilterDependencies(builder.Services);
         builder.Services.AddApiExceptionHandling();
 
         await using WebApplication app = builder.Build();
@@ -157,7 +160,17 @@ public class ImageRequestSizeLimitTests
                 _ => { });
         builder.Services.AddAuthorization();
         builder.Services.AddControllers().AddApplicationPart(typeof(ImageController).Assembly);
+        AddContentLockFilterDependencies(builder.Services);
         return builder;
+    }
+
+    private static void AddContentLockFilterDependencies(IServiceCollection services)
+    {
+        services.AddOptions<ContentLockOptions>();
+        services.AddSingleton(Mock.Of<IContentLockManager>());
+        services.AddSingleton(Mock.Of<IContentLockNotifier>());
+        services.AddSingleton(Mock.Of<IContentLockUpdateCompletionService>());
+        services.AddSingleton(Mock.Of<IContentLockResourcePolicy>());
     }
 
     private static string GetApplicationAddress(WebApplication app)

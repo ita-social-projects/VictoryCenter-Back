@@ -80,12 +80,15 @@ namespace VictoryCenter.WebAPI.Extensions;
 
 public static class ServicesConfiguration
 {
-    private static readonly (string Name, MetricKind Kind, LegacyMetricType LegacyType)[] DefaultMetrics =
+    private const string LocalStorageProvider = "Local";
+    private const string AzureStorageProvider = "Azure";
+
+    private static readonly (string Name, MetricKind Kind)[] DefaultMetrics =
     [
-        ("Партнерів", MetricKind.Standard, LegacyMetricType.Partners),
-        ("Програм", MetricKind.Standard, LegacyMetricType.Programs),
-        ("Зібрано", MetricKind.RaisedFunds, LegacyMetricType.Raised),
-        ("Годин терапії", MetricKind.Standard, LegacyMetricType.TherapyHours),
+        ("Партнерів", MetricKind.Standard),
+        ("Програм", MetricKind.Standard),
+        ("Зібрано", MetricKind.RaisedFunds),
+        ("Годин терапії", MetricKind.Standard),
     ];
 
     public static void AddApplicationServices(this IServiceCollection services, IConfiguration configuration)
@@ -883,7 +886,6 @@ public static class ServicesConfiguration
         };
 
         dbContext.MainPages.Add(mainPage);
-        PreferDefaultLegacyTypes(dbContext, mainPage.ImpactStatistics.Metrics);
 
         try
         {
@@ -904,16 +906,6 @@ public static class ServicesConfiguration
             Priority = index,
             CreatedAt = timeProvider.GetUtcNow(),
         })];
-    }
-
-    // The DbContext keeps the preferred type when it is still free in the block.
-    private static void PreferDefaultLegacyTypes(VictoryCenterDbContext dbContext, IEnumerable<Metric> metrics)
-    {
-        foreach (var metric in metrics)
-        {
-            dbContext.Entry(metric).Property(Metric.LegacyTypeProperty).CurrentValue =
-                DefaultMetrics.Single(defaultMetric => defaultMetric.Name == metric.Name).LegacyType;
-        }
     }
 
     private static async Task SeedMissingMetricsAsync(
@@ -954,8 +946,6 @@ public static class ServicesConfiguration
             statistics.Metrics.Add(metric);
         }
 
-        dbContext.ChangeTracker.DetectChanges();
-        PreferDefaultLegacyTypes(dbContext, missingMetrics);
         await dbContext.SaveChangesAsync();
     }
 
@@ -1030,9 +1020,9 @@ public static class ServicesConfiguration
 
         switch (serviceType)
         {
-            case "Local":
+            case LocalStorageProvider:
                 services.AddOptions<BlobEnvironmentVariables>()
-                    .Bind(blobSection.GetSection("Local"))
+                    .Bind(blobSection.GetSection(LocalStorageProvider))
                     .ValidateDataAnnotations()
                     .PostConfigure<IWebHostEnvironment>((options, env) =>
                     {
@@ -1042,8 +1032,8 @@ public static class ServicesConfiguration
                 services.AddScoped<IBlobService, ImageStorageService>();
                 break;
 
-            case "Azure":
-                services.AddOptions<BlobEnvironmentVariables>().Bind(blobSection.GetSection("Azure"))
+            case AzureStorageProvider:
+                services.AddOptions<BlobEnvironmentVariables>().Bind(blobSection.GetSection(AzureStorageProvider))
                     .ValidateDataAnnotations();
                 services.AddScoped<BlobService>();
                 services.AddScoped<IBlobService, ImageStorageService>();
@@ -1063,9 +1053,9 @@ public static class ServicesConfiguration
 
         switch (serviceType)
         {
-            case "Local":
+            case LocalStorageProvider:
                 services.AddOptions<PdfEnvironmentVariables>()
-                    .Bind(blobSection.GetSection("Local"))
+                    .Bind(blobSection.GetSection(LocalStorageProvider))
                     .ValidateDataAnnotations()
                     .PostConfigure<IWebHostEnvironment>((options, env) =>
                     {
@@ -1075,9 +1065,9 @@ public static class ServicesConfiguration
                 services.AddScoped<IPdfService, PdfStorageService>();
                 break;
 
-            case "Azure":
+            case AzureStorageProvider:
                 services.AddOptions<PdfEnvironmentVariables>()
-                    .Bind(blobSection.GetSection("Azure"))
+                    .Bind(blobSection.GetSection(AzureStorageProvider))
                     .ValidateDataAnnotations();
                 services.AddScoped<PdfService>();
                 services.AddScoped<IPdfService, PdfStorageService>();

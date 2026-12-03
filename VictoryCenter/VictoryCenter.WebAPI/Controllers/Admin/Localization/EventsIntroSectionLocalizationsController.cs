@@ -1,13 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.EventsIntroSection.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.EventsIntroSection.Delete;
 using VictoryCenter.BLL.Commands.Admin.Localization.EventsIntroSection.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.EventsIntroSection;
 using VictoryCenter.BLL.Queries.Admin.Localization.EventsIntroSection.GetByEntityId;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
+[RequireContentLock(ContentLockConstants.EventsPageResourceType)]
 public class EventsIntroSectionLocalizationsController : AuthorizedApiController
 {
     [HttpGet("{entityId:long}")]

@@ -415,3 +415,14 @@ dotnet_diagnostic.SX1309.severity = error
 dotnet_diagnostic.IDE0005.severity = error
 # XML documentation required
 dotnet_diagnostic.CS1591.severity = none
+
+# Reviewed production scope: keep authentication decisions readable and provider keys consistent.
+# Sonar analyzers are supplied by the CI scanner (or an IDE with Sonar analysis enabled).
+# A plain dotnet build without those analyzers does not execute these rules.
+[VictoryCenter.WebAPI/Middleware/SwaggerBasicAuthMiddleware.cs]
+dotnet_diagnostic.S3776.severity = error
+dotnet_diagnostic.S1541.severity = error
+dotnet_diagnostic.S134.severity = error
+
+[VictoryCenter.WebAPI/Extensions/ServicesConfiguration.cs]
+dotnet_diagnostic.S1192.severity = error

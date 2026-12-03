@@ -18,6 +18,7 @@ where TEntity : class
     public abstract int Order { get; }
     public abstract string Name { get; }
     protected VictoryCenterDbContext DbContext { get; init; }
+    protected IReadOnlyCollection<TEntity> CreatedEntities => _createdEntities;
 
     public async Task<SeederResult> SeedAsync()
     {
@@ -45,7 +46,7 @@ where TEntity : class
         }
     }
 
-    public async Task<bool> DisposeAsync()
+    public virtual async Task<bool> DisposeAsync()
     {
         try
         {
