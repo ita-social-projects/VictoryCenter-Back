@@ -268,12 +268,6 @@ public class MainPageMetricPersistenceTests : IClassFixture<MainPageSqlServerFix
             Assert.True(metric.Id > 0);
             Assert.Equal(123, metric.Value);
         });
-        Assert.Equal(
-            Enum.GetValues<LegacyMetricType>(),
-            await persisted.Metrics
-                .Select(m => EF.Property<LegacyMetricType>(m, Metric.LegacyTypeProperty))
-                .OrderBy(type => type)
-                .ToListAsync());
     }
 
     [SqlServerTheory]

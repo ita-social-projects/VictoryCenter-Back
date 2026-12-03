@@ -3189,7 +3189,10 @@ namespace VictoryCenter.DAL.Migrations
                     b.Property<int>("Kind")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("int")
-                        .HasComputedColumnSql("CASE WHEN [Type] = 2 THEN 1 ELSE 0 END", false);
+                        .HasComputedColumnSql("COALESCE([KindValue], CASE WHEN [Type] = 2 THEN 1 ELSE 0 END)", false);
+
+                    b.Property<int?>("KindValue")
+                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -3211,7 +3214,9 @@ namespace VictoryCenter.DAL.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<int>("Type")
-                        .HasColumnType("int");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<int>("Value")
                         .HasColumnType("int");
