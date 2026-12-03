@@ -1,14 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.FaqQuestions.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.FaqQuestions.Delete;
 using VictoryCenter.BLL.Commands.Admin.Localization.FaqQuestions.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.FaqQuestions;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.BLL.Queries.Admin.Localization.FaqQuestions.GetByFaqQuestionId;
 using VictoryCenter.BLL.Queries.Admin.Localization.FaqQuestions.GetByLanguageId;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
+[RequireContentLock(ContentLockConstants.FaqQuestionResourceType)]
 public class FaqQuestionLocalizationsController : AuthorizedApiController
 {
     [HttpGet("admin/entityId/{id:long}")]

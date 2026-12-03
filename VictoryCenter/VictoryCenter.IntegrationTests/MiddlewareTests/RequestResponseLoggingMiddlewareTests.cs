@@ -34,7 +34,7 @@ public class RequestResponseLoggingMiddlewareTests : IAsyncLifetime
             });
         });
 
-        _client = _customFactory.CreateClient();
+        _client = _customFactory.CreateDefaultClient(new ContentLockTestHandler(_customFactory.Services));
 
         _loggerProvider = _customFactory.Services
             .GetServices<ILoggerProvider>()

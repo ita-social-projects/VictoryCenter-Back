@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.VideoReviews.Create;
 using VictoryCenter.BLL.Commands.Admin.VideoReviews.Delete;
 using VictoryCenter.BLL.Commands.Admin.VideoReviews.Restore;
@@ -8,11 +9,13 @@ using VictoryCenter.BLL.Enums;
 using VictoryCenter.BLL.Queries.Admin.VideoReviews.GetAll;
 using VictoryCenter.BLL.Queries.Admin.VideoReviews.Search;
 using VictoryCenter.BLL.DTOs.Common;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 using VictoryCenter.BLL.Commands.Admin.VideoReviews.Reorder;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[RequireContentLock(ContentLockConstants.VideoReviewResourceType)]
 public class VideoReviewsController : AuthorizedApiController
 {
     [HttpGet]

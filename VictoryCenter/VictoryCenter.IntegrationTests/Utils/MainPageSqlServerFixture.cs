@@ -4,7 +4,6 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
-using Microsoft.Extensions.DependencyInjection;
 using VictoryCenter.BLL.DTOs.Admin.MainPages;
 using VictoryCenter.DAL.Data;
 using VictoryCenter.IntegrationTests.Utils.DbFixture;
@@ -18,6 +17,7 @@ public sealed class MainPageSqlServerFixture : IAsyncLifetime
 
     private VictoryCenterWebApplicationFactory<Program>? _factory;
     private Action<DbContext>? _afterSave;
+    private string? _databaseConnectionString;
 
     public HttpClient Client { get; private set; } = null!;
 
@@ -45,10 +45,11 @@ public sealed class MainPageSqlServerFixture : IAsyncLifetime
         }
 
         builder.InitialCatalog = $"VictoryCenter_MetricsTests_{Guid.NewGuid():N}";
+        _databaseConnectionString = builder.ConnectionString;
         _factory = new VictoryCenterWebApplicationFactory<Program>(
             sqlServerConnectionString: builder.ConnectionString,
             sqlServerSaveInterceptor: new PublishSaveObserver(this));
-        Client = _factory.CreateClient();
+        Client = _factory.CreateDefaultClient(new ContentLockTestHandler(Services));
         Client.DefaultRequestHeaders.Authorization =
             await IntegrationTestDbFixture.CreateAdminAuthorizationHeaderAsync(Services);
     }
@@ -98,14 +99,18 @@ public sealed class MainPageSqlServerFixture : IAsyncLifetime
             return;
         }
 
-        using (var scope = Services.CreateScope())
+        Client?.Dispose();
+        await _factory.DisposeAsync();
+        _factory = null;
+
+        if (!string.IsNullOrWhiteSpace(_databaseConnectionString))
         {
-            var db = scope.ServiceProvider.GetRequiredService<VictoryCenterDbContext>();
+            var options = new DbContextOptionsBuilder<VictoryCenterDbContext>()
+                .UseSqlServer(_databaseConnectionString)
+                .Options;
+            await using var db = new VictoryCenterDbContext(options);
             await db.Database.EnsureDeletedAsync();
         }
-
-        Client.Dispose();
-        await _factory.DisposeAsync();
     }
 
     internal static bool IsRunningInCi() =>

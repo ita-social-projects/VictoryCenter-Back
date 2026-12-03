@@ -1,8 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.DTOs.Admin.EventsPage;
+using VictoryCenter.BLL.DTOs.Concurrency.WebSocket;
+using VictoryCenter.BLL.Interfaces.Concurrency;
 using VictoryCenter.DAL.Entities.Localization;
 using VictoryCenter.DAL.Enums;
 using VictoryCenter.IntegrationTests.Utils;
@@ -67,6 +70,62 @@ public class EventsPageControllerTests : BaseTestClass
         var afterTitleUpdate = await Fixture.DbContext.EventsIntroSections.SingleAsync();
         Assert.Equal(newTitle, afterTitleUpdate.EventsBlockTitle);
         Assert.Equal(newDescription, afterTitleUpdate.PageDescription);
+    }
+
+    [Fact]
+    public async Task Put_WithoutContentLock_ReturnsLockedAndDoesNotPersist()
+    {
+        var originalDescription = await Fixture.DbContext.EventsIntroSections
+            .Select(section => section.PageDescription)
+            .SingleAsync();
+        using var clientWithoutLock = Fixture.Factory.CreateClient();
+        clientWithoutLock.DefaultRequestHeaders.Authorization = Fixture.HttpClient.DefaultRequestHeaders.Authorization;
+
+        var response = await clientWithoutLock.PutAsJsonAsync(
+            $"{Endpoint}/description",
+            new UpdateEventsPageDescriptionDto { PageDescription = "<p>Must not persist</p>" });
+
+        Assert.Equal(HttpStatusCode.Locked, response.StatusCode);
+        Fixture.DbContext.ChangeTracker.Clear();
+        Assert.Equal(
+            originalDescription,
+            await Fixture.DbContext.EventsIntroSections.Select(section => section.PageDescription).SingleAsync());
+    }
+
+    [Fact]
+    public async Task Put_WithLockOwnedByAnotherAdmin_ReturnsLocked()
+    {
+        const string connectionId = "foreign-admin-connection";
+        var resource = new ContentLockResourceDto
+        {
+            ResourceType = ContentLockConstants.EventsPageResourceType,
+            ResourceId = 1,
+        };
+        var manager = Fixture.Factory.Services.GetRequiredService<IContentLockManager>();
+        var acquisition = manager.Acquire(resource, "another-admin@example.test", connectionId);
+        Assert.True(acquisition.Acquired);
+
+        using var client = Fixture.Factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = Fixture.HttpClient.DefaultRequestHeaders.Authorization;
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"{Endpoint}/description")
+        {
+            Content = JsonContent.Create(new UpdateEventsPageDescriptionDto
+            {
+                PageDescription = "<p>Must not persist</p>",
+            }),
+        };
+        request.Headers.Add(ContentLockConstants.LockIdHeader, acquisition.LockId);
+        request.Headers.Add(ContentLockConstants.ConnectionIdHeader, connectionId);
+
+        try
+        {
+            var response = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.Locked, response.StatusCode);
+        }
+        finally
+        {
+            manager.Release(acquisition.LockId!, resource, "another-admin@example.test", connectionId);
+        }
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.FeedbackHistories.Create;
 using VictoryCenter.BLL.Commands.Admin.FeedbackHistories.Delete;
 using VictoryCenter.BLL.Commands.Admin.FeedbackHistories.Update;
@@ -7,11 +8,13 @@ using VictoryCenter.BLL.DTOs.Common;
 using VictoryCenter.BLL.Enums;
 using VictoryCenter.BLL.Queries.Admin.FeedbackHistories.GetAll;
 using VictoryCenter.BLL.Queries.Admin.FeedbackHistories.Search;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 using VictoryCenter.BLL.Commands.Admin.FeedbackHistories.Reorder;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin;
 
+[RequireContentLock(ContentLockConstants.FeedbackHistoryResourceType)]
 public class FeedbackHistoriesController : AuthorizedApiController
 {
     [HttpGet]

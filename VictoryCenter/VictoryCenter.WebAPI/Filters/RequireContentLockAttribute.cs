@@ -10,13 +10,19 @@ using VictoryCenter.BLL.Options;
 
 namespace VictoryCenter.WebAPI.Filters;
 
-[AttributeUsage(AttributeTargets.Method)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public sealed class RequireContentLockAttribute : TypeFilterAttribute
 {
     public RequireContentLockAttribute(string resourceType, string routeValueName)
         : base(typeof(RequireContentLockFilter))
     {
-        Arguments = [resourceType, routeValueName];
+        Arguments = [resourceType, routeValueName, 0L];
+    }
+
+    public RequireContentLockAttribute(string resourceType)
+        : base(typeof(RequireContentLockFilter))
+    {
+        Arguments = [resourceType, string.Empty, 1L];
     }
 }
 
@@ -25,82 +31,146 @@ public sealed class RequireContentLockFilter : IAsyncActionFilter
     private readonly IContentLockManager _lockManager;
     private readonly IContentLockNotifier _notifier;
     private readonly ILogger<RequireContentLockFilter> _logger;
+    private readonly IContentLockUpdateCompletionService _completionService;
     private readonly ProblemDetailsFactory _problemDetailsFactory;
     private readonly ContentLockOptions _options;
     private readonly IContentLockResourcePolicy _resourcePolicy;
     private readonly string _resourceType;
     private readonly string _routeValueName;
+    private readonly long _fixedResourceId;
 
     public RequireContentLockFilter(
         IContentLockManager lockManager,
         IContentLockNotifier notifier,
         ILogger<RequireContentLockFilter> logger,
+        IContentLockUpdateCompletionService completionService,
         ProblemDetailsFactory problemDetailsFactory,
         IOptions<ContentLockOptions> options,
         IContentLockResourcePolicy resourcePolicy,
         string resourceType,
-        string routeValueName)
+        string routeValueName,
+        long fixedResourceId)
     {
         _lockManager = lockManager;
         _notifier = notifier;
         _logger = logger;
+        _completionService = completionService;
         _problemDetailsFactory = problemDetailsFactory;
         _options = options.Value;
         _resourcePolicy = resourcePolicy;
         _resourceType = resourceType;
         _routeValueName = routeValueName;
+        _fixedResourceId = fixedResourceId;
     }
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         context.HttpContext.Response.Headers["X-Content-Lock-Enforced"] = _options.EnforcementEnabled ? "true" : "false";
-        if (!_options.EnforcementEnabled)
+        if (!IsMutation(context.HttpContext.Request.Method))
         {
             await next();
             return;
         }
 
-        if (long.TryParse(context.RouteData.Values.GetValueOrDefault(_routeValueName)?.ToString(), out var routeId)
-            && routeId <= 0)
+        if (!TryGetResource(context, out var resource))
         {
+            if (_options.EnforcementEnabled && !HasNonPositiveRouteId(context))
+            {
+                context.Result = LockedResult(context.HttpContext);
+                return;
+            }
+
             await next();
             return;
         }
 
-        if (!TryGetSession(context, out var resource, out var session)
-            || !_lockManager.TryBeginUpdate(session.LockId, resource, session.OwnerIdentity, session.ConnectionId))
+        ContentLockSessionDto session = default!;
+        if (_options.EnforcementEnabled
+            && (!TryGetSession(context, resource, out session)
+                || !_lockManager.TryBeginUpdate(
+                    session.LockId,
+                    resource,
+                    session.OwnerIdentity,
+                    session.ConnectionId)))
         {
             context.Result = LockedResult(context.HttpContext);
             return;
         }
 
-        context.HttpContext.Items[ContentLockConstants.SessionItemKey] = session;
+        if (_options.EnforcementEnabled)
+        {
+            context.HttpContext.Items[ContentLockConstants.SessionItemKey] = session;
+        }
+
         try
         {
-            await next();
+            var executed = await next();
+            if (executed.Exception is null
+                && executed.Result is IStatusCodeActionResult { StatusCode: var statusCode }
+                && statusCode is >= StatusCodes.Status200OK and < StatusCodes.Status300MultipleChoices)
+            {
+                await _completionService.CompleteAsync(resource);
+            }
         }
         finally
         {
-            var releasedLock = _lockManager.EndUpdate(session.LockId, resource, session.OwnerIdentity, session.ConnectionId);
-            if (releasedLock is not null)
+            if (_options.EnforcementEnabled)
             {
-                await NotifyLockReleasedSafelyAsync(releasedLock);
+                var releasedLock = _lockManager.EndUpdate(
+                    session.LockId,
+                    resource,
+                    session.OwnerIdentity,
+                    session.ConnectionId);
+                if (releasedLock is not null)
+                {
+                    await NotifyLockReleasedSafelyAsync(releasedLock);
+                }
             }
         }
     }
 
-    private bool TryGetSession(
+    private bool TryGetResource(
         ActionContext context,
-        out ContentLockResourceDto resource,
-        out ContentLockSessionDto session)
+        out ContentLockResourceDto resource)
     {
-        resource = default!;
-        session = default!;
-        if (!long.TryParse(context.RouteData.Values.GetValueOrDefault(_routeValueName)?.ToString(), out var resourceId))
+        var resourceId = _fixedResourceId;
+        if (!string.IsNullOrEmpty(_routeValueName))
         {
+            if (!long.TryParse(context.RouteData.Values.GetValueOrDefault(_routeValueName)?.ToString(), out var routeId)
+                || routeId <= 0)
+            {
+                resource = default!;
+                return false;
+            }
+
+            resourceId = routeId;
+        }
+
+        if (resourceId <= 0)
+        {
+            resource = default!;
             return false;
         }
 
+        resource = new ContentLockResourceDto
+        {
+            ResourceType = _resourceType,
+            ResourceId = resourceId,
+        };
+        return _resourcePolicy.IsSupported(resource);
+    }
+
+    private bool HasNonPositiveRouteId(ActionContext context)
+        => !string.IsNullOrEmpty(_routeValueName)
+           && long.TryParse(context.RouteData.Values.GetValueOrDefault(_routeValueName)?.ToString(), out var routeId)
+           && routeId <= 0;
+
+    private bool TryGetSession(
+        ActionContext context,
+        ContentLockResourceDto resource,
+        out ContentLockSessionDto session)
+    {
+        session = default!;
         if (!context.HttpContext.Request.Headers.TryGetValue(ContentLockConstants.LockIdHeader, out var lockId)
             || string.IsNullOrWhiteSpace(lockId))
         {
@@ -119,16 +189,6 @@ public sealed class RequireContentLockFilter : IAsyncActionFilter
             return false;
         }
 
-        resource = new ContentLockResourceDto
-        {
-            ResourceType = _resourceType,
-            ResourceId = resourceId,
-        };
-        if (!_resourcePolicy.IsSupported(resource))
-        {
-            return false;
-        }
-
         session = new ContentLockSessionDto
         {
             LockId = lockId.ToString(),
@@ -137,6 +197,12 @@ public sealed class RequireContentLockFilter : IAsyncActionFilter
         };
         return true;
     }
+
+    private static bool IsMutation(string method)
+        => HttpMethods.IsPost(method)
+           || HttpMethods.IsPut(method)
+           || HttpMethods.IsPatch(method)
+           || HttpMethods.IsDelete(method);
 
     private ObjectResult LockedResult(HttpContext httpContext)
     {

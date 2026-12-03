@@ -1,13 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Commands.Admin.Localization.History.Create;
 using VictoryCenter.BLL.Commands.Admin.Localization.History.Update;
 using VictoryCenter.BLL.DTOs.Admin.Localization.History;
 using VictoryCenter.BLL.DTOs.Admin.Localization.History.Create;
 using VictoryCenter.BLL.DTOs.Admin.Localization.History.Update;
+using VictoryCenter.WebAPI.Filters;
 using VictoryCenter.WebAPI.Controllers.Common;
 
 namespace VictoryCenter.WebAPI.Controllers.Admin.Localization;
 
+[RequireContentLock(ContentLockConstants.HistoryResourceType)]
 public class HistoryLocalizationsController : AuthorizedApiController
 {
     [HttpPost]
