@@ -1,9 +1,8 @@
 using AutoMapper;
 using FluentResults;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
-using VictoryCenter.BLL.DTOs.Admin.CompanyProfileRequisites;
 using VictoryCenter.BLL.DTOs.Public.CompanyProfile;
+using VictoryCenter.BLL.Helpers;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
 
@@ -25,14 +24,7 @@ public class GetPublicCompanyProfileHandler : IRequestHandler<GetPublicCompanyPr
         var entity = await _repositoryWrapper.CompanyProfileRepository.GetFirstOrDefaultAsync(
             new QueryOptions<DAL.Entities.CompanyProfile>
             {
-                Include = q => q
-                    .Include(p => p.Contact)
-                        .ThenInclude(c => c.Localizations)
-                        .ThenInclude(l => l.Language)
-                    .Include(p => p.Requisite)
-                        .ThenInclude(r => r.Localizations)
-                        .ThenInclude(l => l.Language)
-                    .Include(p => p.SocialLinks),
+                Include = CompanyProfileHelper.IncludeFullGraph,
                 AsNoTracking = true
             });
 
@@ -41,13 +33,7 @@ public class GetPublicCompanyProfileHandler : IRequestHandler<GetPublicCompanyPr
             return Result.Ok(new PublicCompanyProfileDto
             {
                 Contacts = new PublicCompanyProfileContactsDto(),
-                Requisites = new CompanyProfileRequisiteDto
-                {
-                    Recipient = string.Empty,
-                    Edrpou = string.Empty,
-                    Address = string.Empty,
-                    Localizations = []
-                },
+                Requisites = CompanyProfileHelper.CreateEmptyRequisites(),
                 SocialLinks = []
             });
         }
