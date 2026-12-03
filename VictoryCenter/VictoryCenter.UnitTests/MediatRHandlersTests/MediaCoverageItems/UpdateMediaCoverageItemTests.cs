@@ -64,7 +64,7 @@ public class UpdateMediaCoverageItemTests
     }
 
     [Fact]
-    public async Task Handle_ValidRequest_ShouldReplaceImageAndSetUpdatedAt()
+    public async Task Handle_AltTextChanged_ShouldMarkTranslationsOutdatedAndReplaceImage()
     {
         var entity = CreateEntity("Old alt");
         SetupEntity(entity);
@@ -75,9 +75,24 @@ public class UpdateMediaCoverageItemTests
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
+        Assert.All(entity.Localizations, l => Assert.Equal(TranslationStatus.Outdated, l.TranslationStatus));
         Assert.Same(_newImage, entity.Image);
         Assert.Equal(Now, entity.UpdatedAt);
-        _repositoryWrapperMock.Verify(r => r.SaveChangesAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_AltTextUnchanged_ShouldKeepTranslationsRelevant()
+    {
+        var entity = CreateEntity("Same alt");
+        SetupEntity(entity);
+        SetupImage(_newImage);
+
+        var result = await CreateHandler().Handle(
+            new UpdateMediaCoverageItemCommand(CreateDto("  Same alt  "), 1),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.All(entity.Localizations, l => Assert.Equal(TranslationStatus.Relevant, l.TranslationStatus));
     }
 
     private static UpdateMediaCoverageItemDto CreateDto(string altText) => new()

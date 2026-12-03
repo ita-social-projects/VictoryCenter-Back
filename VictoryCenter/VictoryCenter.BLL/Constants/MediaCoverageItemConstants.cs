@@ -9,6 +9,12 @@ public static class MediaCoverageItemConstants
     public static readonly string ExternalUrlMustBeHttpOrHttps =
         "ExternalUrl must be an absolute http or https URL without embedded credentials";
 
+    public static readonly string LocalizationAlreadyExists =
+        "A translation for this media coverage item and language already exists";
+
+    public static readonly string LocalizationForPrimaryLanguageNotAllowed =
+        "Translations cannot be created for the primary language; its alt text is stored on the media coverage item";
+
     // Rejects javascript:, data:, relative and credential-bearing URLs.
     public static bool IsSafeExternalUrl(string? url)
     {
