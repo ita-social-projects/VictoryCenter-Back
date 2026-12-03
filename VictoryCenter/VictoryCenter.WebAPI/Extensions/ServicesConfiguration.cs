@@ -634,7 +634,7 @@ public static class ServicesConfiguration
 
         var pdfSection = new PdfSection
         {
-            Title = "Результат у звітах",
+            Title = "Документи",
             Description = "Для того, щоб побачити детальнішу інформацію, завантажте звіт конкретного року. Якщо цікавить щось інше, чи бажаєте дізнатись більше, зверніться до нас",
             CreatedAt = DateTimeOffset.UtcNow
         };
