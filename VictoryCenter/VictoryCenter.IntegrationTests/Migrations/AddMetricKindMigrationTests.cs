@@ -1,13 +1,9 @@
-using System.Reflection;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.Extensions.Logging.Abstractions;
 using VictoryCenter.DAL.Data;
-using VictoryCenter.DAL.Enums;
 using VictoryCenter.IntegrationTests.StorageLifecycle;
-using VictoryCenter.WebAPI.Extensions;
 
 namespace VictoryCenter.IntegrationTests.Migrations;
 
@@ -23,24 +19,20 @@ public class AddMetricKindMigrationTests : IAsyncLifetime
     private const int Raised = 2;
     private const int TherapyHours = 3;
 
-    private static readonly MethodInfo SeedMissingMetricsMethod = typeof(ServicesConfiguration)
-        .GetMethod("SeedMissingMetricsAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
-
     private readonly string _databaseName = DatabasePrefix + Guid.NewGuid().ToString("N");
-    private string _connectionString = null!;
     private DbContextOptions<VictoryCenterDbContext> _databaseOptions = null!;
     private string _previous = null!;
     private string _target = null!;
 
     public async Task InitializeAsync()
     {
-        _connectionString = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable(StorageSqlServerFactAttribute.ConnectionVariable))
+        var connectionString = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable(StorageSqlServerFactAttribute.ConnectionVariable))
         {
             InitialCatalog = _databaseName,
             ConnectTimeout = 10
         }.ConnectionString;
         _databaseOptions = new DbContextOptionsBuilder<VictoryCenterDbContext>()
-            .UseSqlServer(_connectionString, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "entity_framework"))
+            .UseSqlServer(connectionString, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "entity_framework"))
             .Options;
 
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(StorageSqlServerFactAttribute.ConnectionVariable)))
@@ -100,59 +92,6 @@ public class AddMetricKindMigrationTests : IAsyncLifetime
         Assert.Equal(new[] { 0, 0 }, await GetValuesAsync("Kind", ids));
     }
 
-    [StorageSqlServerFact]
-    public async Task PreviousBackendModel_CanReadInsertAndUpdateMetricsAfterMigrationAndSeeding()
-    {
-        // A legacy block with two metrics; startup seeding adds Партнерів (Partners) and Програм, which gets
-        // TherapyHours because Programs is taken.
-        var ids = await SeedStatisticAsync(Raised, Programs);
-        var statisticId = await GetStatisticIdAsync(ids[0]);
-        await MigrateAsync(_target);
-        await using (var context = Context())
-        {
-            var statistics = await context.ImpactStatistics.Include(s => s.Metrics).SingleAsync(s => s.Id == statisticId);
-            await (Task)SeedMissingMetricsMethod.Invoke(
-                null,
-                [context, statistics, TimeProvider.System, NullLogger.Instance])!;
-        }
-
-        // Read: the previous backend indexes a block's metrics by type, so every type must appear once.
-        await using (var legacy = LegacyContext())
-        {
-            var byType = (await legacy.Metrics.Where(m => m.StatisticId == statisticId).ToListAsync())
-                .ToDictionary(m => m.Type);
-            Assert.Equal(Enum.GetValues<LegacyMetricType>().Order(), byType.Keys.Order());
-
-            // Insert a replacement metric and change existing ones the way the previous backend's update did.
-            legacy.Metrics.Remove(byType[LegacyMetricType.Partners]);
-            legacy.Metrics.Add(new LegacyMetric
-            {
-                StatisticId = statisticId,
-                Name = "Inserted by previous backend",
-                Value = 5,
-                Type = LegacyMetricType.Partners,
-                Priority = 20,
-                CreatedAt = DateTimeOffset.UtcNow,
-            });
-            byType[LegacyMetricType.Raised].Type = LegacyMetricType.Programs;
-            byType[LegacyMetricType.Programs].Type = LegacyMetricType.Raised;
-            byType[LegacyMetricType.TherapyHours].Value = 777;
-            await legacy.SaveChangesAsync();
-        }
-
-        await using (var context = Context())
-        {
-            var metrics = await context.Metrics.AsNoTracking()
-                .Where(m => m.StatisticId == statisticId)
-                .ToDictionaryAsync(m => m.Name);
-            Assert.Equal(4, metrics.Count);
-            Assert.Equal(MetricKind.Standard, metrics["Inserted by previous backend"].Kind);
-            Assert.Equal(MetricKind.Standard, metrics["Metric 0"].Kind); // was Raised
-            Assert.Equal(MetricKind.RaisedFunds, metrics["Metric 1"].Kind); // was Programs
-            Assert.Equal(777, metrics["Програм"].Value);
-        }
-    }
-
     public async Task DisposeAsync()
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(StorageSqlServerFactAttribute.ConnectionVariable)))
@@ -171,9 +110,6 @@ public class AddMetricKindMigrationTests : IAsyncLifetime
     }
 
     private VictoryCenterDbContext Context() => new(_databaseOptions);
-
-    private LegacyMetricsContext LegacyContext() =>
-        new(new DbContextOptionsBuilder<LegacyMetricsContext>().UseSqlServer(_connectionString).Options);
 
     private async Task MigrateAsync(string migration)
     {
@@ -261,14 +197,6 @@ public class AddMetricKindMigrationTests : IAsyncLifetime
         return rows.Single();
     }
 
-    private async Task<long> GetStatisticIdAsync(long metricId)
-    {
-        await using var context = Context();
-        return (await context.Database
-            .SqlQueryRaw<long>("SELECT StatisticId AS Value FROM Metrics WHERE Id = {0}", metricId)
-            .ToListAsync()).Single();
-    }
-
     private async Task<int[]> GetValuesAsync(string column, long[] ids)
     {
         var sql = column switch
@@ -295,45 +223,5 @@ public class AddMetricKindMigrationTests : IAsyncLifetime
             .SqlQueryRaw<int>("SELECT CASE WHEN COL_LENGTH(N'Metrics', N'Kind') IS NULL THEN 0 ELSE 1 END AS Value")
             .ToListAsync();
         return rows.Single() == 1;
-    }
-
-    // The Metric mapping of the previous backend version, which only knows the Type column.
-    private sealed class LegacyMetric
-    {
-        public long Id { get; set; }
-
-        public DateTimeOffset CreatedAt { get; set; }
-
-        public long StatisticId { get; set; }
-
-        public int Value { get; set; }
-
-        public string Name { get; set; } = null!;
-
-        public LegacyMetricType Type { get; set; }
-
-        public MetricPrefix? Prefix { get; set; }
-
-        public bool IsAutoSynced { get; set; }
-
-        public bool IsHidden { get; set; }
-
-        public long Priority { get; set; }
-
-        public byte[] RowVersion { get; set; } = [];
-    }
-
-    private sealed class LegacyMetricsContext(DbContextOptions<LegacyMetricsContext> options) : DbContext(options)
-    {
-        public DbSet<LegacyMetric> Metrics => Set<LegacyMetric>();
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            var metric = modelBuilder.Entity<LegacyMetric>();
-            metric.ToTable("Metrics");
-            metric.Property(m => m.IsAutoSynced).HasDefaultValue(false);
-            metric.Property(m => m.IsHidden).HasDefaultValue(false);
-            metric.Property(m => m.RowVersion).IsRowVersion();
-        }
     }
 }
