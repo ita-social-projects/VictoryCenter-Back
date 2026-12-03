@@ -5,6 +5,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.DTOs.Admin.CompanyProfiles;
+using VictoryCenter.BLL.Helpers;
 using VictoryCenter.BLL.Interfaces.Localization;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Entities.Localization;
@@ -80,14 +81,7 @@ public class CreateCompanyProfileHandler : IRequestHandler<CreateCompanyProfileC
             var created = await _repositoryWrapper.CompanyProfileRepository.GetFirstOrDefaultAsync(new QueryOptions<DAL.Entities.CompanyProfile>
             {
                 Filter = p => p.Id == entity.Id,
-                Include = q => q
-                    .Include(p => p.Contact)
-                        .ThenInclude(c => c.Localizations)
-                        .ThenInclude(l => l.Language)
-                    .Include(p => p.Requisite)
-                        .ThenInclude(r => r.Localizations)
-                        .ThenInclude(l => l.Language)
-                    .Include(p => p.SocialLinks)
+                Include = CompanyProfileHelper.IncludeFullGraph
             });
 
             var resultDto = _mapper.Map<CompanyProfileDto>(created);
