@@ -14,6 +14,7 @@ using VictoryCenter.DAL.Repositories.Interfaces.EventsIntroSections;
 using VictoryCenter.DAL.Repositories.Interfaces.FaqPlacements;
 using VictoryCenter.DAL.Repositories.Interfaces.FaqQuestions;
 using VictoryCenter.DAL.Repositories.Interfaces.FeedbackHistories;
+using VictoryCenter.DAL.Repositories.Interfaces.MediaCoverageItems;
 using VictoryCenter.DAL.Repositories.Interfaces.FeedbackReviews;
 using VictoryCenter.DAL.Repositories.Interfaces.HippotherapyLandingPages;
 using VictoryCenter.DAL.Repositories.Interfaces.HippotherapyProgramCategories;
@@ -25,6 +26,7 @@ using VictoryCenter.DAL.Repositories.Interfaces.Localization.EventNewsCategories
 using VictoryCenter.DAL.Repositories.Interfaces.Localization.EventsIntroSections;
 using VictoryCenter.DAL.Repositories.Interfaces.Localization.FaqQuestions;
 using VictoryCenter.DAL.Repositories.Interfaces.Localization.FeedbackHistories;
+using VictoryCenter.DAL.Repositories.Interfaces.Localization.MediaCoverageItems;
 using VictoryCenter.DAL.Repositories.Interfaces.Localization.FeedbackReviews;
 using VictoryCenter.DAL.Repositories.Interfaces.Localization.HippotherapyLandingPage;
 using VictoryCenter.DAL.Repositories.Interfaces.Localization.HippotherapyProgramCategories;
@@ -68,6 +70,7 @@ using VictoryCenter.DAL.Repositories.Realizations.EventsIntroSections;
 using VictoryCenter.DAL.Repositories.Realizations.FaqPlacements;
 using VictoryCenter.DAL.Repositories.Realizations.FaqQuestions;
 using VictoryCenter.DAL.Repositories.Realizations.FeedbackHistories;
+using VictoryCenter.DAL.Repositories.Realizations.MediaCoverageItems;
 using VictoryCenter.DAL.Repositories.Realizations.FeedbackReviews;
 using VictoryCenter.DAL.Repositories.Realizations.HippotherapyLandingPages;
 using VictoryCenter.DAL.Repositories.Realizations.HippotherapyProgramCategories;
@@ -79,6 +82,7 @@ using VictoryCenter.DAL.Repositories.Realizations.Localization.EventNewsCategori
 using VictoryCenter.DAL.Repositories.Realizations.Localization.EventsIntroSections;
 using VictoryCenter.DAL.Repositories.Realizations.Localization.FaqQuestions;
 using VictoryCenter.DAL.Repositories.Realizations.Localization.FeedbackHistories;
+using VictoryCenter.DAL.Repositories.Realizations.Localization.MediaCoverageItems;
 using VictoryCenter.DAL.Repositories.Realizations.Localization.FeedbackReviews;
 using VictoryCenter.DAL.Repositories.Realizations.Localization.HippotherapyLandingPage;
 using VictoryCenter.DAL.Repositories.Realizations.Localization.HippotherapyProgramCategories;
@@ -230,6 +234,8 @@ public class RepositoryWrapper : IRepositoryWrapper
     private IFeedbackHistoryLocalizationsRepository? _feedbackHistoryLocalizationsRepository;
     private IVideoReviewsRepository? _videoReviewsRepository;
     private IVideoReviewLocalizationsRepository? _videoReviewLocalizationsRepository;
+    private IMediaCoverageItemsRepository? _mediaCoverageItemsRepository;
+    private IMediaCoverageItemLocalizationsRepository? _mediaCoverageItemLocalizationsRepository;
     private IRefreshTokenSessionRepository? _refreshTokenSessionRepository;
 
     public RepositoryWrapper(VictoryCenterDbContext context)
@@ -590,6 +596,13 @@ public class RepositoryWrapper : IRepositoryWrapper
     public IFeedbackHistoryLocalizationsRepository FeedbackHistoryLocalizationsRepository =>
         _feedbackHistoryLocalizationsRepository ??=
             new FeedbackHistoryLocalizationsRepository(_victoryCenterDbContext);
+
+    public IMediaCoverageItemsRepository MediaCoverageItemsRepository =>
+        _mediaCoverageItemsRepository ??= new MediaCoverageItemsRepository(_victoryCenterDbContext);
+
+    public IMediaCoverageItemLocalizationsRepository MediaCoverageItemLocalizationsRepository =>
+        _mediaCoverageItemLocalizationsRepository ??=
+            new MediaCoverageItemLocalizationsRepository(_victoryCenterDbContext);
 
     public IFeedbackReviewsRepository FeedbackReviewsRepository =>
         _feedbackReviewsRepository ??= new FeedbackReviewsRepository(_victoryCenterDbContext);

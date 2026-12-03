@@ -10,6 +10,7 @@ using VictoryCenter.DAL.Repositories.Interfaces.EventsIntroSections;
 using VictoryCenter.DAL.Repositories.Interfaces.FaqPlacements;
 using VictoryCenter.DAL.Repositories.Interfaces.FaqQuestions;
 using VictoryCenter.DAL.Repositories.Interfaces.FeedbackHistories;
+using VictoryCenter.DAL.Repositories.Interfaces.MediaCoverageItems;
 using VictoryCenter.DAL.Repositories.Interfaces.FeedbackReviews;
 using VictoryCenter.DAL.Repositories.Interfaces.HippotherapyLandingPages;
 using VictoryCenter.DAL.Repositories.Interfaces.HippotherapyProgramCategories;
@@ -21,6 +22,7 @@ using VictoryCenter.DAL.Repositories.Interfaces.Localization.EventNewsCategories
 using VictoryCenter.DAL.Repositories.Interfaces.Localization.EventsIntroSections;
 using VictoryCenter.DAL.Repositories.Interfaces.Localization.FaqQuestions;
 using VictoryCenter.DAL.Repositories.Interfaces.Localization.FeedbackHistories;
+using VictoryCenter.DAL.Repositories.Interfaces.Localization.MediaCoverageItems;
 using VictoryCenter.DAL.Repositories.Interfaces.Localization.FeedbackReviews;
 using VictoryCenter.DAL.Repositories.Interfaces.Localization.HippotherapyLandingPage;
 using VictoryCenter.DAL.Repositories.Interfaces.Localization.HippotherapyProgramCategories;
@@ -187,6 +189,9 @@ public interface IRepositoryWrapper
 
     IVideoReviewsRepository VideoReviewsRepository { get; }
     IVideoReviewLocalizationsRepository VideoReviewLocalizationsRepository { get; }
+
+    IMediaCoverageItemsRepository MediaCoverageItemsRepository { get; }
+    IMediaCoverageItemLocalizationsRepository MediaCoverageItemLocalizationsRepository { get; }
 
     IRefreshTokenSessionRepository RefreshTokenSessionRepository { get; }
 
