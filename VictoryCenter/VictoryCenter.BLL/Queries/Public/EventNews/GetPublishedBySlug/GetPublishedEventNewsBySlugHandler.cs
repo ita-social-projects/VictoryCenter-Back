@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.DTOs.Public.EventNews;
 using VictoryCenter.BLL.Errors;
+using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
@@ -27,6 +28,14 @@ public class GetPublishedEventNewsBySlugHandler
         GetPublishedEventNewsBySlugQuery request,
         CancellationToken cancellationToken)
     {
+        var intro = await _repositoryWrapper.EventsIntroSectionsRepository.GetFirstOrDefaultAsync(
+            new QueryOptions<EventsIntroSection> { AsNoTracking = true });
+
+        if (intro is { IsEventsSectionHidden: true })
+        {
+            return Result.Fail<PublishedEventNewsDetailsDto>(NotFoundErrors.NotFound());
+        }
+
         var queryOptions = new QueryOptions<EventNewsEntity>
         {
             Filter = eventNews =>

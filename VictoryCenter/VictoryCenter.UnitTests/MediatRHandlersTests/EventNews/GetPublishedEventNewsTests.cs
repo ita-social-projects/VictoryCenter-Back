@@ -364,6 +364,16 @@ public class GetPublishedEventNewsTests
     {
         var itemsList = items.ToList();
 
+        _mockRepositoryWrapper
+            .Setup(x => x.EventsIntroSectionsRepository.GetFirstOrDefaultAsync(
+                It.IsAny<QueryOptions<EventsIntroSection>>()))
+            .ReturnsAsync(new EventsIntroSection
+            {
+                EventsBlockTitle = string.Empty,
+                PageDescription = string.Empty,
+                IsEventsSectionHidden = false,
+            });
+
         _mapperMock
             .Setup(x => x.Map<PublishedEventNewsDto[]>(It.IsAny<IEnumerable<EventNewsEntity>>()))
             .Returns((IEnumerable<EventNewsEntity> source) =>

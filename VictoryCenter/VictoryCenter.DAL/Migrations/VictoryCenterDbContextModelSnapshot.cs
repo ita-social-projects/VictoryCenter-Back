@@ -722,6 +722,9 @@ namespace VictoryCenter.DAL.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<bool>("IsEventsSectionHidden")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsPageDescriptionHidden")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")

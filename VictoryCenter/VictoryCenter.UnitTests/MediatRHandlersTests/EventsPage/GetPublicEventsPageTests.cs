@@ -126,6 +126,35 @@ public class GetPublicEventsPageTests
         Assert.Equal("en", localization.Language.Code);
     }
 
+    [Fact]
+    public async Task Handle_WhenSectionIsHidden_ShouldReturnEmptyDtoWithHiddenFlag()
+    {
+        _intro.IsEventsSectionHidden = true;
+        SetUpDependencies(_intro, _categories);
+
+        var result = await CreateHandler().Handle(new GetPublicEventsPageQuery(), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.True(result.Value.IsEventsSectionHidden);
+        Assert.Equal(string.Empty, result.Value.EventsBlockTitle);
+        Assert.Equal(string.Empty, result.Value.PageDescription);
+        Assert.Empty(result.Value.Localizations);
+        Assert.Empty(result.Value.Categories);
+    }
+
+    [Fact]
+    public async Task Handle_WhenSectionIsHidden_ShouldNotLoadCategories()
+    {
+        _intro.IsEventsSectionHidden = true;
+        SetUpDependencies(_intro, _categories);
+
+        await CreateHandler().Handle(new GetPublicEventsPageQuery(), CancellationToken.None);
+
+        _repositoryWrapperMock.Verify(
+            x => x.EventNewsCategoryRepository.GetAllAsync(It.IsAny<QueryOptions<EventNewsCategory>>()),
+            Times.Never);
+    }
+
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]

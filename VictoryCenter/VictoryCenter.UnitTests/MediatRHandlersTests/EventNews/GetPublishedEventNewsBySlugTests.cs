@@ -3,6 +3,7 @@ using AutoMapper;
 using Moq;
 using VictoryCenter.BLL.DTOs.Public.EventNews;
 using VictoryCenter.BLL.Queries.Public.EventNews.GetPublishedBySlug;
+using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
@@ -16,6 +17,19 @@ public class GetPublishedEventNewsBySlugTests
 
     private readonly Mock<IMapper> _mapperMock = new();
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper = new();
+
+    public GetPublishedEventNewsBySlugTests()
+    {
+        _mockRepositoryWrapper
+            .Setup(x => x.EventsIntroSectionsRepository.GetFirstOrDefaultAsync(
+                It.IsAny<QueryOptions<EventsIntroSection>>()))
+            .ReturnsAsync(new EventsIntroSection
+            {
+                EventsBlockTitle = string.Empty,
+                PageDescription = string.Empty,
+                IsEventsSectionHidden = false,
+            });
+    }
 
     [Fact]
     public async Task Handle_WhenPublishedNewsExists_ShouldReturnMappedDto()
