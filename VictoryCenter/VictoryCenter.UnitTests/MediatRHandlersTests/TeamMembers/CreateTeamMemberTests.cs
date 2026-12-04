@@ -1,10 +1,11 @@
+using System.Data;
 using System.Linq.Expressions;
-using System.Transactions;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.TeamMembers.Create;
 using VictoryCenter.BLL.Constants;
@@ -23,6 +24,7 @@ public class CreateTeamMemberTests
     private readonly Mock<IRepositoryWrapper> _repositoryWrapperMock;
     private readonly Mock<IValidator<CreateTeamMemberCommand>> _validator;
     private readonly Mock<IReorderService> _reorderServiceMock;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
 
     private readonly CreateTeamMemberDto _createTeamMemberDto = new()
     {
@@ -81,6 +83,8 @@ public class CreateTeamMemberTests
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
         Assert.Equal(_teamMemberDto, result.Value);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -132,8 +136,8 @@ public class CreateTeamMemberTests
 
         SetupReorderService();
 
-        _repositoryWrapperMock.Setup(repositoryWrapper => repositoryWrapper.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _repositoryWrapperMock.Setup(repositoryWrapper => repositoryWrapper.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         _repositoryWrapperMock
             .Setup(repositoryWrapper =>
@@ -187,8 +191,8 @@ public class CreateTeamMemberTests
         _repositoryWrapperMock.Setup(repositoryWrapper => repositoryWrapper.SaveChangesAsync())
             .ReturnsAsync(isSuccess);
 
-        _repositoryWrapperMock.Setup(repositoryWrapper => repositoryWrapper.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _repositoryWrapperMock.Setup(repositoryWrapper => repositoryWrapper.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         _repositoryWrapperMock
             .Setup(repositoryWrapper =>

@@ -1,6 +1,7 @@
+using System.Data;
 using System.Linq.Expressions;
-using System.Transactions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyLandingPageEthicsSection.Delete;
 using VictoryCenter.BLL.Constants;
@@ -18,6 +19,7 @@ public class DeleteHippotherapyLandingPageEthicsSectionLocalizationTests
 {
     private readonly Mock<ILocalizationService<HippotherapyLandingPageEthicsSectionEntity, HippotherapyLandingPageEthicsSectionLocalization>> _mockLocalizationService;
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly DeleteHippotherapyLandingPageEthicsSectionLocalizationHandler _handler;
 
     private readonly long _entityId = 1;
@@ -31,8 +33,8 @@ public class DeleteHippotherapyLandingPageEthicsSectionLocalizationTests
         _handler = new DeleteHippotherapyLandingPageEthicsSectionLocalizationHandler(
             _mockLocalizationService.Object, _mockRepositoryWrapper.Object);
 
-        _mockRepositoryWrapper.Setup(r => r.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
         SetupPrinciples([]);
     }
 
@@ -49,10 +51,13 @@ public class DeleteHippotherapyLandingPageEthicsSectionLocalizationTests
         Assert.True(result.IsSuccess);
         Assert.Equal(_entityId, result.Value.EntityId);
         Assert.Equal(_languageId, result.Value.LanguageId);
+
         _mockRepositoryWrapper.Verify(
             r => r.HippotherapyLandingPageEthicsPrincipleLocalizationsRepository.BulkDeleteAsync(
                 It.IsAny<Expression<Func<HippotherapyLandingPageEthicsPrincipleLocalization, bool>>>()),
             Times.Never);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -83,6 +88,8 @@ public class DeleteHippotherapyLandingPageEthicsSectionLocalizationTests
         Assert.True(filter(new HippotherapyLandingPageEthicsPrincipleLocalization { EntityId = 10, LanguageId = _languageId }));
         Assert.False(filter(new HippotherapyLandingPageEthicsPrincipleLocalization { EntityId = 10, LanguageId = _languageId + 1 }));
         Assert.False(filter(new HippotherapyLandingPageEthicsPrincipleLocalization { EntityId = 99, LanguageId = _languageId }));
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

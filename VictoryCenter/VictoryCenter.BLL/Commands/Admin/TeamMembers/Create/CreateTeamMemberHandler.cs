@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -61,7 +62,8 @@ public class CreateTeamMemberHandler : IRequestHandler<CreateTeamMemberCommand, 
 
             var entity = _mapper.Map<TeamMember>(request.CreateTeamMemberDto);
 
-            using (var scope = _repositoryWrapper.BeginTransaction())
+            await using (var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken))
             {
                 entity.CreatedAt = DateTimeOffset.UtcNow;
 
@@ -87,7 +89,7 @@ public class CreateTeamMemberHandler : IRequestHandler<CreateTeamMemberCommand, 
                     result.Image = _mapper.Map<ImageDto>(imageResult);
                 }
 
-                scope.Complete();
+                await transaction.CommitAsync(cancellationToken);
                 return Result.Ok(result);
             }
         }

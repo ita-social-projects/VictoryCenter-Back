@@ -1,6 +1,7 @@
+using System.Data;
 using System.Linq.Expressions;
-using System.Transactions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.TeamMembers.Delete;
 using VictoryCenter.BLL.Constants;
@@ -16,6 +17,7 @@ public class DeleteTeamMemberTests
 {
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<IReorderService> _mockReorderService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
 
     private readonly TeamMember _testExistingTeamMember = new()
     {
@@ -47,6 +49,8 @@ public class DeleteTeamMemberTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal(_testExistingTeamMember.Id, result.Value);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -89,8 +93,8 @@ public class DeleteTeamMemberTests
         _mockRepositoryWrapper.Setup(x => x.SaveChangesAsync())
             .ThrowsAsync(new DbUpdateException("Database error"));
 
-        _mockRepositoryWrapper.Setup(x => x.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(x => x.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         SetupReorderService();
 
@@ -116,7 +120,7 @@ public class DeleteTeamMemberTests
 
         _mockRepositoryWrapper.Setup(x => x.SaveChangesAsync()).ReturnsAsync(saveResult);
 
-        _mockRepositoryWrapper.Setup(x => x.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(x => x.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
     }
 }

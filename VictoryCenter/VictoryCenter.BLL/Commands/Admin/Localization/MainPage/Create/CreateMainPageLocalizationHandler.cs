@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -46,7 +47,8 @@ public class CreateMainPageLocalizationHandler : IRequestHandler<CreateMainPageL
     {
         try
         {
-            using var transaction = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             await _validator.ValidateAndThrowAsync(request, cancellationToken);
 
@@ -82,7 +84,7 @@ public class CreateMainPageLocalizationHandler : IRequestHandler<CreateMainPageL
                 mainDonationsDto = _mapper.Map<MainDonationsLocalizationDto>(createdDonations);
             }
 
-            transaction.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             var response = _mapper.Map<MainPageLocalizationDto>(createdMainPage) with
             {

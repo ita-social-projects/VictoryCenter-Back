@@ -1,3 +1,4 @@
+using System.Data;
 using FluentResults;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -37,7 +38,8 @@ public class DeleteFeedbackHistoryHandler : IRequestHandler<DeleteFeedbackHistor
                 return Result.Fail<long>(NotFoundErrors.NotFound(request.Id, typeof(FeedbackHistory)));
             }
 
-            using var scope = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             _repositoryWrapper.FeedbackHistoriesRepository.Delete(entityToDelete);
 
@@ -47,7 +49,7 @@ public class DeleteFeedbackHistoryHandler : IRequestHandler<DeleteFeedbackHistor
             }
 
             await _reorderService.RenumberPriorityAsync<FeedbackHistory>();
-            scope.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             return Result.Ok(request.Id);
         }

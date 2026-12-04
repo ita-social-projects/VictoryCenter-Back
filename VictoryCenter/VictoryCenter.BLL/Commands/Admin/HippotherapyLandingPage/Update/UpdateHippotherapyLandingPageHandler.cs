@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -74,7 +75,8 @@ public class UpdateHippotherapyLandingPageHandler : IRequestHandler<UpdateHippot
 
             long sectionIdForReorder;
 
-            using (var scope = _repositoryWrapper.BeginTransaction())
+            await using (var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken))
             {
                 var entity = await _repositoryWrapper.HippotherapyLandingPagesRepository.GetFirstOrDefaultAsync(new QueryOptions<DAL.Entities.HippotherapyLandingPage>
                 {
@@ -209,7 +211,7 @@ public class UpdateHippotherapyLandingPageHandler : IRequestHandler<UpdateHippot
                     await _repositoryWrapper.SaveChangesAsync();
                 }
 
-                scope.Complete();
+                await transaction.CommitAsync(cancellationToken);
             }
 
             var result = await _repositoryWrapper.HippotherapyLandingPagesRepository.GetFirstOrDefaultAsync(new QueryOptions<DAL.Entities.HippotherapyLandingPage>

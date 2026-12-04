@@ -1,7 +1,8 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyLandingPageEthicsSection.Update;
 using VictoryCenter.BLL.Constants;
@@ -26,6 +27,7 @@ public class UpdateHippotherapyLandingPageEthicsSectionLocalizationTests
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<ILocalizationService<HippotherapyLandingPageEthicsSectionEntity, HippotherapyLandingPageEthicsSectionLocalization>> _mockLocalizationService;
     private readonly Mock<ILocalizationService<HippotherapyLandingPageEthicsPrinciple, HippotherapyLandingPageEthicsPrincipleLocalization>> _mockPrincipleLocalizationService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<UpdateHippotherapyLandingPageEthicsSectionLocalizationCommand> _validator;
     private readonly UpdateHippotherapyLandingPageEthicsSectionLocalizationHandler _handler;
 
@@ -88,8 +90,8 @@ public class UpdateHippotherapyLandingPageEthicsSectionLocalizationTests
         _handler = new UpdateHippotherapyLandingPageEthicsSectionLocalizationHandler(
             _mockMapper.Object, _mockLocalizationService.Object, _validator, _mockRepositoryWrapper.Object, principlesUpdater);
 
-        _mockRepositoryWrapper.Setup(r => r.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
         _mockRepositoryWrapper
             .Setup(r => r.HippotherapyLandingPageEthicsSectionsRepository.GetFirstOrDefaultAsync(
                 It.IsAny<QueryOptions<HippotherapyLandingPageEthicsSectionEntity>>()))
@@ -109,11 +111,14 @@ public class UpdateHippotherapyLandingPageEthicsSectionLocalizationTests
         Assert.Equal(_entityId, result.Value.EntityId);
         Assert.Equal(new[] { 10L, 11L }, result.Value.Principles.Select(c => c.PrincipleId));
         Assert.All(result.Value.Principles, c => Assert.Equal(TranslationStatus.Relevant, c.TranslationStatus));
+
         _mockPrincipleLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(
                 It.Is<IEnumerable<HippotherapyLandingPageEthicsPrincipleLocalization>>(l => l.Count() == 2 && l.All(x => x.LanguageId == _languageId)),
                 true),
             Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -125,12 +130,15 @@ public class UpdateHippotherapyLandingPageEthicsSectionLocalizationTests
         var result = await _handler.Handle(command, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
+
         _mockPrincipleLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.IsAny<IEnumerable<HippotherapyLandingPageEthicsPrincipleLocalization>>(), false),
             Times.Once);
         _mockPrincipleLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.IsAny<IEnumerable<HippotherapyLandingPageEthicsPrincipleLocalization>>(), true),
             Times.Never);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Data;
 using FluentResults;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -42,7 +43,8 @@ public class DeleteFaqQuestionHandler : IRequestHandler<DeleteFaqQuestionCommand
             var removedPageIds = placementsToDelete.Select(fp => fp.PageId).Distinct().ToList();
             var affectedRows = 0;
 
-            using var transactionScope = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             _repositoryWrapper.FaqPlacementsRepository.DeleteRange(placementsToDelete);
             affectedRows += await _repositoryWrapper.SaveChangesAsync();
@@ -60,7 +62,7 @@ public class DeleteFaqQuestionHandler : IRequestHandler<DeleteFaqQuestionCommand
 
             if (affectedRows > 0)
             {
-                transactionScope.Complete();
+                await transaction.CommitAsync(cancellationToken);
                 return Result.Ok(questionToDelete.Id);
             }
 

@@ -1,3 +1,4 @@
+using System.Data;
 using FluentResults;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -38,7 +39,8 @@ public class DeleteFeedbackReviewHandler : IRequestHandler<DeleteFeedbackReviewC
                 return Result.Fail<long>(NotFoundErrors.NotFound(request.Id, typeof(FeedbackReview)));
             }
 
-            using var transactionScope = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             _repositoryWrapper.FeedbackReviewsRepository.Delete(reviewToDelete);
 
@@ -50,7 +52,7 @@ public class DeleteFeedbackReviewHandler : IRequestHandler<DeleteFeedbackReviewC
 
             await _reorderService.RenumberPriorityAsync<FeedbackReview>();
 
-            transactionScope.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             return Result.Ok(reviewToDelete.Id);
         }

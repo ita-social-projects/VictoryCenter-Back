@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Transactions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using VictoryCenter.DAL.Data;
@@ -656,11 +655,6 @@ public class RepositoryWrapper : IRepositoryWrapper
         return database.IsRelational()
             ? database.BeginTransactionAsync(isolationLevel, cancellationToken)
             : BeginTransactionAsync(cancellationToken);
-    }
-
-    public TransactionScope BeginTransaction()
-    {
-        return new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
     }
 
     public IRepositoryBase<TEntity> GetRepository<TEntity>()

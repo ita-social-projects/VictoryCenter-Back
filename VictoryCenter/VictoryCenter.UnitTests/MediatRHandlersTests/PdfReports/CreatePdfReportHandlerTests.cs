@@ -1,9 +1,10 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.PdfReports.Create;
 using VictoryCenter.BLL.Constants;
@@ -28,6 +29,7 @@ public class CreatePdfReportHandlerTests
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<IReorderService> _mockReorderService;
     private readonly Mock<IHubContext<PdfReportsHub>> _mockHubContext;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<CreatePdfReportCommand> _validator;
 
     private readonly IFormFile _testFile;
@@ -93,8 +95,8 @@ public class CreatePdfReportHandlerTests
         _mockRepositoryWrapper.Setup(x => x.SaveChangesAsync())
             .ReturnsAsync(1);
 
-        _mockRepositoryWrapper.Setup(x => x.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(x => x.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         _mockMapper.Setup(x => x.Map<PdfReportDto>(It.IsAny<PdfReport>()))
             .Returns(_testPdfReportDto);
@@ -147,8 +149,8 @@ public class CreatePdfReportHandlerTests
         _mockRepositoryWrapper.Setup(x => x.SaveChangesAsync())
             .ReturnsAsync(0);
 
-        _mockRepositoryWrapper.Setup(x => x.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(x => x.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         var command = new CreatePdfReportCommand(new CreatePdfReportDto { File = _testFile, LanguageId = 1 });
 
@@ -167,8 +169,8 @@ public class CreatePdfReportHandlerTests
         _mockPdfService.Setup(x => x.UploadPdfAsync(It.IsAny<IFormFile>(), It.IsAny<string>()))
             .ThrowsAsync(new BlobFileSystemException("path", "Failed to save PDF file"));
 
-        _mockRepositoryWrapper.Setup(x => x.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(x => x.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         var command = new CreatePdfReportCommand(new CreatePdfReportDto { File = _testFile, LanguageId = 1 });
 
@@ -198,8 +200,8 @@ public class CreatePdfReportHandlerTests
     public async Task Handle_MetadataSaveThrows_ShouldLeaveCleanupToReservationAndNotNotify()
     {
         _mockPdfService.Setup(service => service.UploadPdfAsync(It.IsAny<IFormFile>(), It.IsAny<string>())).ReturnsAsync("uploaded.pdf");
-        _mockRepositoryWrapper.Setup(repository => repository.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(repository => repository.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
         _mockRepositoryWrapper.Setup(repository => repository.SaveChangesAsync()).ThrowsAsync(new DbUpdateException("Simulated database failure"));
 
         var result = await CreateHandler().Handle(
@@ -215,13 +217,14 @@ public class CreatePdfReportHandlerTests
     public async Task Handle_Success_ShouldCommitBeforeNotifyingClients()
     {
         _mockPdfService.Setup(service => service.UploadPdfAsync(It.IsAny<IFormFile>(), It.IsAny<string>())).ReturnsAsync("uploaded.pdf");
-        _mockRepositoryWrapper.Setup(repository => repository.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(repository => repository.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
         _mockRepositoryWrapper.Setup(repository => repository.SaveChangesAsync()).ReturnsAsync(1);
         _mockMapper.Setup(mapper => mapper.Map<PdfReportDto>(It.IsAny<PdfReport>())).Returns(_testPdfReportDto);
         Mock.Get(_mockHubContext.Object.Clients.All)
             .Setup(proxy => proxy.SendCoreAsync("PdfReportCreated", It.IsAny<object[]>(), It.IsAny<CancellationToken>()))
-            .Callback(() => Assert.Null(Transaction.Current)).Returns(Task.CompletedTask);
+            .Callback(() => _transactionMock.Verify(t => t.CommitAsync(It.IsAny<CancellationToken>()), Times.Once))
+            .Returns(Task.CompletedTask);
 
         var result = await CreateHandler().Handle(
             new CreatePdfReportCommand(new CreatePdfReportDto { File = _testFile, LanguageId = 1 }), CancellationToken.None);

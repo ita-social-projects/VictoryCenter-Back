@@ -1,3 +1,4 @@
+using System.Data;
 using FluentResults;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -43,7 +44,8 @@ public class DeleteHippotherapyProgramHandler : IRequestHandler<DeleteHippothera
             .Distinct()
             .ToList();
 
-        using var transaction = _repositoryWrapper.BeginTransaction();
+        await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+            IsolationLevel.Serializable, cancellationToken);
 
         entityToDelete.Categories.Clear();
         _repositoryWrapper.HippotherapyProgramsRepository.Delete(entityToDelete);
@@ -65,7 +67,7 @@ public class DeleteHippotherapyProgramHandler : IRequestHandler<DeleteHippothera
             await _repositoryWrapper.SaveChangesAsync();
         }
 
-        transaction.Complete();
+        await transaction.CommitAsync(cancellationToken);
 
         return Result.Ok(entityToDelete.Id);
     }
