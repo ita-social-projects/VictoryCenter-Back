@@ -72,8 +72,7 @@ public class UpdateTeamMemberHandler : IRequestHandler<UpdateTeamMemberCommand, 
                 }
             }
 
-            await using (var transaction = await _repositoryWrapper.BeginTransactionAsync(
-                IsolationLevel.Serializable, cancellationToken))
+            await using (var transaction = await _repositoryWrapper.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken))
             {
                 var rowsAffected = 0;
 
