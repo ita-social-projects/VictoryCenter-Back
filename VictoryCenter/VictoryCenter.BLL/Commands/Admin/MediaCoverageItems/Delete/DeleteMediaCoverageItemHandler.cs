@@ -1,3 +1,4 @@
+using System.Data;
 using FluentResults;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -41,7 +42,8 @@ public class DeleteMediaCoverageItemHandler : IRequestHandler<DeleteMediaCoverag
                 return Result.Fail<long>(NotFoundErrors.NotFound(request.Id, typeof(MediaCoverageItem)));
             }
 
-            using var scope = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             _repositoryWrapper.MediaCoverageItemsRepository.Delete(entity);
 
@@ -51,7 +53,7 @@ public class DeleteMediaCoverageItemHandler : IRequestHandler<DeleteMediaCoverag
             }
 
             await _reorderService.RenumberPriorityAsync<MediaCoverageItem>();
-            scope.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             return Result.Ok(request.Id);
         }
