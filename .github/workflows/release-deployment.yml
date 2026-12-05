@@ -17,29 +17,34 @@ jobs:
     name: Build and push docker image
     needs: quality_gate
     runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.tag.outputs.image_tag }}
+      image_ref: ${{ steps.tag.outputs.image_ref }}
     steps:
      - name: Check out the repo
        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-     - name: "Run docker build and doker push"
-       run:  echo "Tag for image ${GITHUB_REF##*/}.${RUN_NUM}"    
+     - name: Generate canonical image tag
+       id: tag
+       run: |
+         sanitized_branch="${GITHUB_REF_NAME//[^a-zA-Z0-9._-]/-}"
+         image_tag="${sanitized_branch}.${RUN_NUM}"
+         image_ref="victorycenterua/backend:${image_tag}"
+
+         echo "image_tag=${image_tag}" >> "$GITHUB_OUTPUT"
+         echo "image_ref=${image_ref}" >> "$GITHUB_OUTPUT"
+         echo "Resolved image reference: ${image_ref}"
      - name: Log in to Docker Hub
        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
        with:
          username: ${{ secrets.DOCKER_USERNAME }}
          password: ${{ secrets.DOCKER_PASSWORD }}
-     - name: Extract metadata for Docker
-       id: meta
-       uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-       with:
-          images: |
-            victorycenterua/backend
      - name: Build and push Docker images
        id: push
        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
        with:
           context: .
           push: true
-          tags: ${{ steps.meta.outputs.tags }}.${{ github.run_number }}
+          tags: ${{ steps.tag.outputs.image_ref }}
           build-args: |
              Configuration=Release
    
@@ -81,8 +86,10 @@ jobs:
         echo "frontend_tag=$(docker inspect frontend --format '{{.Config.Image}}' | cut -d: -f2)" >> "$GITHUB_OUTPUT"
     - name: "Set backend tag"
       id: backend_tag
+      env:
+        IMAGE_TAG: ${{ needs.docker.outputs.image_tag }}
       run: |
-        echo "backend_tag=release-${GITHUB_REF##*/}.${RUN_NUM}" >> "$GITHUB_OUTPUT"
+        echo "backend_tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
     - name: Debug resolved images
       run: |
         echo "DOCKER_TAG_FRONTEND=${{ steps.frontend_tag.outputs.frontend_tag }}"
@@ -99,6 +106,7 @@ jobs:
         JWTOPTIONS_REFRESH_TOKEN_SECRETKEY: ${{ secrets.JWTOPTIONS_REFRESH_TOKEN_SECRETKEY }}
         DOCKER_TAG_FRONTEND: ${{ steps.frontend_tag.outputs.frontend_tag }}
         DOCKER_TAG_BACKEND: ${{ steps.backend_tag.outputs.backend_tag }}
+        PUSHED_IMAGE_REF: ${{ needs.docker.outputs.image_ref }}
         DB_CONNECTION_STRING: ${{ secrets.DB_CONNECTION_STRING }}
         WAY4PAY_MERCHANT_LOGIN: ${{ secrets.WAY4PAY_MERCHANT_LOGIN }}
         WAY4PAY_MERCHANT_SECRET_KEY: ${{ secrets.WAY4PAY_MERCHANT_SECRET_KEY }}
@@ -136,6 +144,12 @@ jobs:
 
         if (( ${#missing_variables[@]} > 0 )); then
           printf 'Missing required deployment configuration: %s\n' "${missing_variables[*]}" >&2
+          exit 1
+        fi
+
+        expected_image_ref="victorycenterua/backend:${DOCKER_TAG_BACKEND}"
+        if [[ -z "$PUSHED_IMAGE_REF" || "$PUSHED_IMAGE_REF" != "$expected_image_ref" ]]; then
+          echo "Image tag mismatch: pushed '${PUSHED_IMAGE_REF}', but deployment expects '${expected_image_ref}'" >&2
           exit 1
         fi
 
