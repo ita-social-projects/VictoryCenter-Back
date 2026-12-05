@@ -137,7 +137,7 @@ public class CreateTeamMemberLocalizationValidatorTests
         var result = _validator.TestValidate(command);
 
         result.ShouldHaveValidationErrorFor(x => x.CreateTeamMemberLocalizationDto.Description)
-            .WithErrorMessage(ErrorMessagesConstants.PropertyMustHaveAMinimumLengthOfNCharacters(
+            .WithErrorMessage(ErrorMessagesConstants.PropertyMustHaveAMinimumVisibleLengthOfNCharacters(
                 nameof(CreateTeamMemberLocalizationDto.Description),
                 TeamMemberLocalizationConstants.DescriptionNameMinLength));
     }
@@ -159,9 +159,8 @@ public class CreateTeamMemberLocalizationValidatorTests
         var result = _validator.TestValidate(command);
 
         result.ShouldHaveValidationErrorFor(x => x.CreateTeamMemberLocalizationDto.Description)
-            .WithErrorMessage(ErrorMessagesConstants.PropertyMustHaveAMaximumLengthOfNCharacters(
-                nameof(CreateTeamMemberLocalizationDto.Description),
-                TeamMemberLocalizationConstants.DescriptionNameMaxLength));
+            .WithErrorMessage(ErrorMessagesConstants.PropertyMustHaveAMaximumVisibleLengthOfNCharacters(
+                nameof(CreateTeamMemberLocalizationDto.Description), TeamMemberLocalizationConstants.DescriptionNameMaxLength));
     }
 
     [Fact]
@@ -179,5 +178,51 @@ public class CreateTeamMemberLocalizationValidatorTests
         var result = _validator.TestValidate(command);
 
         result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void Description_WhenLinkHasLongUrl_CountsOnlyVisibleText()
+    {
+        var link = $"<a href=\"https://example.com/{new string('x', 2000)}\" target=\"_blank\" rel=\"noopener noreferrer\">A</a>";
+        var command = CreateCommand(
+            $"<p>{new string('A', TeamMemberLocalizationConstants.DescriptionNameMaxLength - 1)}{link}</p>");
+
+        var result = _validator.TestValidate(command);
+
+        result.ShouldNotHaveValidationErrorFor(x => x.CreateTeamMemberLocalizationDto.Description);
+    }
+
+    [Fact]
+    public void Description_WhenRawHtmlIsTooLong_HasValidationError()
+    {
+        var command = CreateCommand(
+            $"<p><a href=\"https://example.com/{new string('x', 9000)}\">ok text here</a></p>");
+
+        var result = _validator.TestValidate(command);
+
+        result.ShouldHaveValidationErrorFor(x => x.CreateTeamMemberLocalizationDto.Description);
+    }
+
+    [Fact]
+    public void Description_WhenLinkTextExceedsMaximum_HasValidationError()
+    {
+        var command = CreateCommand(
+            $"<p><a href=\"https://example.com\">{new string('A', TeamMemberLocalizationConstants.DescriptionNameMaxLength + 1)}</a></p>");
+
+        var result = _validator.TestValidate(command);
+
+        result.ShouldHaveValidationErrorFor(x => x.CreateTeamMemberLocalizationDto.Description);
+    }
+
+    private static CreateTeamMemberLocalizationCommand CreateCommand(string description)
+    {
+        return new CreateTeamMemberLocalizationCommand(
+            new CreateTeamMemberLocalizationDto
+            {
+                EntityId = 1,
+                LanguageId = 1,
+                FullName = "Valid Name",
+                Description = description
+            });
     }
 }
