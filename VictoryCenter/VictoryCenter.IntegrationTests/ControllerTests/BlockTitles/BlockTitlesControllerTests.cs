@@ -70,6 +70,93 @@ public class BlockTitlesControllerTests : BaseTestClass
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Update_FirstSave_ShouldCreateTitleInBothLanguages()
+    {
+        var response = await PutAsync(ReviewsKey, "  <b>Відгуки</b>  ", " Reviews ");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var updated = await response.Content.ReadFromJsonAsync<BlockTitleDto>();
+        Assert.NotNull(updated);
+        Assert.True(updated.Id > 0);
+        var title = Assert.Single(await GetPublicTitlesAsync());
+        Assert.Equal(ReviewsKey, title.Key);
+        Assert.Equal("<b>Відгуки</b>", title.Title);
+        var localization = Assert.Single(title.Localizations);
+        Assert.Equal("en", localization.Language.Code);
+        Assert.Equal("Reviews", localization.Title);
+    }
+
+    [Fact]
+    public async Task Update_SavedTitle_ShouldReplaceItWithoutDuplicates()
+    {
+        await AddReviewsTitleAsync();
+
+        var response = await PutAsync(ReviewsKey, "Нова назва", "New title");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var title = Assert.Single(await GetPublicTitlesAsync());
+        Assert.Equal("Нова назва", title.Title);
+        Assert.Equal("New title", Assert.Single(title.Localizations).Title);
+    }
+
+    [Fact]
+    public async Task Update_SavedTitleWithoutTranslation_ShouldAddTranslation()
+    {
+        Fixture.DbContext.BlockTitles.Add(new BlockTitle { Key = ReviewsKey, Title = "Відгуки" });
+        await Fixture.DbContext.SaveChangesAsync();
+
+        var response = await PutAsync(ReviewsKey, "Відгуки", "Reviews");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var title = Assert.Single(await GetPublicTitlesAsync());
+        Assert.Equal("Reviews", Assert.Single(title.Localizations).Title);
+    }
+
+    [Theory]
+    [InlineData("", "Reviews")]
+    [InlineData("   ", "Reviews")]
+    [InlineData("Відгуки", " ")]
+    [InlineData("Перший\nДругий", "Reviews")]
+    public async Task Update_InvalidTitle_ShouldReturnBadRequestWithoutSaving(string title, string englishTitle)
+    {
+        var response = await PutAsync(ReviewsKey, title, englishTitle);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(await GetPublicTitlesAsync());
+    }
+
+    [Fact]
+    public async Task Update_UnsupportedKey_ShouldReturnNotFoundWithoutSaving()
+    {
+        var response = await PutAsync("unknown-block", "Назва", "Title");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Empty(await GetPublicTitlesAsync());
+    }
+
+    [Fact]
+    public async Task Update_Anonymous_ShouldReturnUnauthorized()
+    {
+        using var anonymousClient = Fixture.Factory.CreateClient();
+
+        var response = await anonymousClient.PutAsJsonAsync(
+            $"{BaseUrl}/{ReviewsKey}",
+            new UpdateBlockTitleDto { Title = "Відгуки" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    private async Task<HttpResponseMessage> PutAsync(string key, string title, string englishTitle)
+    {
+        var english = await Fixture.DbContext.LocalizationLanguages.SingleAsync(language => language.Code == "en");
+        return await Fixture.HttpClient.PutAsJsonAsync($"{BaseUrl}/{key}", new UpdateBlockTitleDto
+        {
+            Title = title,
+            Localizations = [new UpdateBlockTitleLocalizationDto { LanguageId = english.Id, Title = englishTitle }]
+        });
+    }
+
     private async Task<List<PublicBlockTitleDto>> GetPublicTitlesAsync()
     {
         using var anonymousClient = Fixture.Factory.CreateClient();

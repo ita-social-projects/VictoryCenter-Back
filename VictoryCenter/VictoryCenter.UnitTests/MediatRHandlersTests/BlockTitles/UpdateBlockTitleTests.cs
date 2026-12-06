@@ -1,0 +1,138 @@
+using AutoMapper;
+using FluentResults;
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using VictoryCenter.BLL.Commands.Admin.BlockTitles.Update;
+using VictoryCenter.BLL.Constants;
+using VictoryCenter.BLL.DTOs.Admin.BlockTitles;
+using VictoryCenter.BLL.Errors;
+using VictoryCenter.DAL.Entities;
+using VictoryCenter.DAL.Entities.Localization;
+using VictoryCenter.DAL.Enums;
+using VictoryCenter.DAL.Repositories.Interfaces.Base;
+using VictoryCenter.DAL.Repositories.Options;
+
+namespace VictoryCenter.UnitTests.MediatRHandlersTests.BlockTitles;
+
+public class UpdateBlockTitleTests
+{
+    private const long EnglishLanguageId = 2;
+
+    private readonly Mock<IMapper> _mapperMock = new();
+    private readonly Mock<IRepositoryWrapper> _repositoryWrapperMock = new();
+
+    public UpdateBlockTitleTests()
+    {
+        _mapperMock.Setup(mapper => mapper.Map<BlockTitleDto>(It.IsAny<BlockTitle>())).Returns(new BlockTitleDto());
+        _repositoryWrapperMock.Setup(wrapper => wrapper.SaveChangesAsync()).ReturnsAsync(1);
+        SetupLanguages(new LocalizationLanguage { Id = EnglishLanguageId, Code = "en", Name = "English" });
+    }
+
+    [Fact]
+    public async Task Handle_UnknownLanguage_ShouldReturnNotFoundWithoutChangingTitle()
+    {
+        var entity = SetupSavedTitle();
+        SetupLanguages();
+
+        var result = await HandleAsync("New", "New English");
+
+        Assert.True(result.HasError<NotFoundError>());
+        Assert.Equal("Old", entity.Title);
+        _repositoryWrapperMock.Verify(wrapper => wrapper.SaveChangesAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_BothTitles_ShouldTrimAndKeepTranslationRelevant()
+    {
+        var entity = SetupSavedTitle();
+
+        var result = await HandleAsync("  New  ", "  New English  ");
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("New", entity.Title);
+        var localization = Assert.Single(entity.Localizations);
+        Assert.Equal("New English", localization.Title);
+        Assert.Equal(TranslationStatus.Relevant, localization.TranslationStatus);
+    }
+
+    [Theory]
+    [InlineData("New", TranslationStatus.Outdated)]
+    [InlineData(" Old ", TranslationStatus.Relevant)]
+    public async Task Handle_TranslationOmitted_ShouldMarkItOutdatedOnlyWhenSourceChanged(
+        string title,
+        TranslationStatus expectedStatus)
+    {
+        var entity = SetupSavedTitle();
+
+        var result = await HandleAsync(title);
+
+        Assert.True(result.IsSuccess);
+        var localization = Assert.Single(entity.Localizations);
+        Assert.Equal("Old English", localization.Title);
+        Assert.Equal(expectedStatus, localization.TranslationStatus);
+    }
+
+    [Fact]
+    public async Task Handle_NothingChanged_ShouldSucceed()
+    {
+        SetupSavedTitle();
+        _repositoryWrapperMock.Setup(wrapper => wrapper.SaveChangesAsync()).ReturnsAsync(0);
+
+        var result = await HandleAsync("Old", "Old English");
+
+        Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task Handle_ConcurrentChange_ShouldReturnConflict()
+    {
+        SetupSavedTitle();
+        _repositoryWrapperMock.Setup(wrapper => wrapper.SaveChangesAsync())
+            .ThrowsAsync(new DbUpdateConcurrencyException());
+
+        var result = await HandleAsync("New");
+
+        Assert.True(result.HasError<ConcurrencyConflictError>());
+    }
+
+    private Task<Result<BlockTitleDto>> HandleAsync(string title, string? englishTitle = null)
+    {
+        var dto = new UpdateBlockTitleDto
+        {
+            Title = title,
+            Localizations = englishTitle is null
+                ? []
+                : [new UpdateBlockTitleLocalizationDto { LanguageId = EnglishLanguageId, Title = englishTitle }]
+        };
+
+        return new UpdateBlockTitleHandler(_mapperMock.Object, _repositoryWrapperMock.Object, TimeProvider.System)
+            .Handle(
+                new UpdateBlockTitleCommand(BlockTitleConstants.PublicationsReviewsKey, dto),
+                CancellationToken.None);
+    }
+
+    private BlockTitle SetupSavedTitle()
+    {
+        var entity = new BlockTitle
+        {
+            Id = 1,
+            Key = BlockTitleConstants.PublicationsReviewsKey,
+            Title = "Old",
+            Localizations =
+            [
+                new BlockTitleLocalization { EntityId = 1, LanguageId = EnglishLanguageId, Title = "Old English" },
+            ]
+        };
+        _repositoryWrapperMock
+            .Setup(wrapper => wrapper.BlockTitlesRepository.GetFirstOrDefaultAsync(
+                It.IsAny<QueryOptions<BlockTitle>>()))
+            .ReturnsAsync(entity);
+        return entity;
+    }
+
+    private void SetupLanguages(params LocalizationLanguage[] languages) =>
+        _repositoryWrapperMock
+            .Setup(wrapper => wrapper.LocalizationLanguagesRepository.GetAllAsync(
+                It.IsAny<QueryOptions<LocalizationLanguage>>()))
+            .ReturnsAsync(languages);
+}
