@@ -1,4 +1,3 @@
-using System.Transactions;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Images.Delete;
 using VictoryCenter.BLL.Constants;
@@ -33,9 +32,6 @@ public class DeleteImageHandlerTests
 
         _mockRepositoryWrapper.Setup(x => x.SaveChangesAsync())
             .ReturnsAsync(1);
-
-        _mockRepositoryWrapper.Setup(repositoryWrapper => repositoryWrapper.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
 
         var handler = new DeleteImageHandler(_mockRepositoryWrapper.Object);
 
@@ -83,9 +79,6 @@ public class DeleteImageHandlerTests
 
         _mockRepositoryWrapper.Setup(x => x.SaveChangesAsync())
             .ReturnsAsync(0);
-
-        _mockRepositoryWrapper.Setup(repositoryWrapper => repositoryWrapper.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
 
         var handler = new DeleteImageHandler(_mockRepositoryWrapper.Object);
 

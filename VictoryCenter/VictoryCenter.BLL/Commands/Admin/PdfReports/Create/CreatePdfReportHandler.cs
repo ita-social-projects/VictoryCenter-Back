@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -64,7 +65,8 @@ public class CreatePdfReportHandler : IRequestHandler<CreatePdfReportCommand, Re
 
             var blobName = await _pdfService.UploadPdfAsync(dto.File, fileName);
             PdfReport pdfReport;
-            using (var transaction = _repositoryWrapper.BeginTransaction())
+            await using (var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken))
             {
                 var existingReports = await _repositoryWrapper.PdfReportRepository.GetAllAsync(new QueryOptions<PdfReport>
                 {
@@ -95,7 +97,7 @@ public class CreatePdfReportHandler : IRequestHandler<CreatePdfReportCommand, Re
                     return Result.Fail<PdfReportDto>(ErrorMessagesConstants.FailedToCreateEntity(typeof(PdfReport)));
                 }
 
-                transaction.Complete();
+                await transaction.CommitAsync(cancellationToken);
             }
 
             var result = _mapper.Map<PdfReportDto>(pdfReport);

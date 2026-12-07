@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -43,7 +44,8 @@ public class UpdateMainPageLocalizationHandler : IRequestHandler<UpdateMainPageL
         {
             await _validator.ValidateAndThrowAsync(request, cancellationToken);
 
-            using var transaction = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             var mainPage = await _repositoryWrapper.MainPageRepository
                 .GetFirstOrDefaultAsync(new QueryOptions<MainPageEntity>
@@ -73,7 +75,7 @@ public class UpdateMainPageLocalizationHandler : IRequestHandler<UpdateMainPageL
             mainPageLocalizationEntity.LanguageId = request.LanguageId;
             var updatedMainPageLocalization = await _mainPageService.UpdateEntityLocalizationAsync(mainPageLocalizationEntity);
 
-            transaction.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             var (mainAboutUs, mainPartners, mainDonations) = blocksUpdateResult.Value;
             var response = _mapper.Map<MainPageLocalizationDto>(updatedMainPageLocalization) with

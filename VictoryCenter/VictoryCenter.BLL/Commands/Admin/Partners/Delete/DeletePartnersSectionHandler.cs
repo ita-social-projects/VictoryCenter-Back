@@ -1,3 +1,4 @@
+using System.Data;
 using FluentResults;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -39,7 +40,8 @@ public class DeletePartnersSectionHandler : IRequestHandler<DeletePartnersSectio
                 return Result.Fail<long>(NotFoundErrors.NotFound(request.Id, typeof(PartnerSection)));
             }
 
-            using var scope = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             _repositoryWrapper.PartnerSectionsRepository.Delete(sectionToDelete);
 
@@ -49,7 +51,7 @@ public class DeletePartnersSectionHandler : IRequestHandler<DeletePartnersSectio
             }
 
             await _reorderService.RenumberPriorityAsync<PartnerSection>();
-            scope.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             return Result.Ok(request.Id);
         }

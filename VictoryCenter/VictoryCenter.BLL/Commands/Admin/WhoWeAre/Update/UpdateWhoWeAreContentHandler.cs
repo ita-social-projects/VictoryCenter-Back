@@ -1,4 +1,4 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -43,7 +43,8 @@ public class UpdateWhoWeAreContentHandler : IRequestHandler<UpdateWhoWeAreConten
             var sectionId = await GetSectionIdByType(request.SectionType) ??
                             throw new ArgumentException(ErrorMessagesConstants.PropertyMustBeValidEnum(nameof(request.SectionType)));
 
-            using (TransactionScope scope = _repository.BeginTransaction())
+            await using (var transaction = await _repository.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken))
             {
                 foreach (var dto in request.Contents)
                 {
@@ -85,7 +86,7 @@ public class UpdateWhoWeAreContentHandler : IRequestHandler<UpdateWhoWeAreConten
                     return Result.Fail(NotFoundErrors.NotFoundByIdentifier(request.SectionType, typeof(WhoWeAreSection)));
                 }
 
-                scope.Complete();
+                await transaction.CommitAsync(cancellationToken);
 
                 return Result.Ok(_mapper.Map<WhoWeAreSectionDto>(updatedSection));
             }

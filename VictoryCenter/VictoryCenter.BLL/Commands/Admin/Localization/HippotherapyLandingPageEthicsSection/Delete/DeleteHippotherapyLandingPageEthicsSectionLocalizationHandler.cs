@@ -1,3 +1,4 @@
+using System.Data;
 using FluentResults;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +35,8 @@ public class DeleteHippotherapyLandingPageEthicsSectionLocalizationHandler
     {
         try
         {
-            using var transaction = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             var (entityId, languageId) = await _localizationService.DeleteEntityLocalizationAsync(request.EntityId, request.LanguageId);
 
@@ -52,7 +54,7 @@ public class DeleteHippotherapyLandingPageEthicsSectionLocalizationHandler
                     l => l.LanguageId == request.LanguageId && principleIds.Contains(l.EntityId));
             }
 
-            transaction.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             return Result.Ok(new DeleteHippotherapyLandingPageEthicsSectionLocalizationDto { EntityId = entityId, LanguageId = languageId });
         }

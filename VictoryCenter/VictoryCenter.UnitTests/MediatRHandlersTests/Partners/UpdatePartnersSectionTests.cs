@@ -1,7 +1,8 @@
+using System.Data;
 using System.Linq.Expressions;
-using System.Transactions;
 using AutoMapper;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Partners.UpdateSection;
 using VictoryCenter.BLL.Constants;
@@ -19,6 +20,7 @@ public class UpdatePartnersSectionHandlerTests
     private readonly Mock<IMapper> _mockMapper;
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<IReorderService> _mockReorderService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<UpdatePartnersSectionCommand> _validator;
 
     private static readonly List<Image> _availableImages =
@@ -62,10 +64,15 @@ public class UpdatePartnersSectionHandlerTests
         // Assert
         Assert.True(result.IsSuccess);
         _mockRepositoryWrapper.Verify(r => r.PartnerRepository.DeleteRange(It.Is<List<Partner>>(list => list.Any(p => p.Id == 10))), Times.Once);
+
         _mockMapper.Verify(m => m.Map(It.Is<UpdatePartnerDto>(dto => dto.Id == 20), It.Is<Partner>(p => p.Id == 20)), Times.Once);
         _mockMapper.Verify(m => m.Map<Partner>(It.Is<CreatePartnerDto>(dto => dto.Description == "New Partner Desc")), Times.Once);
+
         _mockReorderService.Verify(s => s.RenumberPriorityAsync<Partner>(It.IsAny<Expression<Func<Partner, bool>>>()), Times.Once);
+
         _mockRepositoryWrapper.Verify(r => r.SaveChangesAsync(), Times.Exactly(1));
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
 
         var createdPartner = existingSection.Partners
             .FirstOrDefault(p => p.Description == "New Partner Desc");
@@ -226,8 +233,8 @@ public class UpdatePartnersSectionHandlerTests
 
         _mockRepositoryWrapper.Setup(r => r.PartnerRepository.DeleteRange(It.IsAny<IEnumerable<Partner>>()));
         _mockRepositoryWrapper.Setup(r => r.SaveChangesAsync()).ReturnsAsync(1);
-        _mockRepositoryWrapper.Setup(x => x.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(x => x.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
     }
 
     private void SetUpMapper()

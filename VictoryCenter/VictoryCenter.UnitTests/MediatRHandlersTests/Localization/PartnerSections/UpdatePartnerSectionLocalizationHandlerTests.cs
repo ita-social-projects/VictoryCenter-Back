@@ -1,7 +1,8 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Localization.PartnerSections.Update;
 using VictoryCenter.BLL.Constants;
@@ -23,6 +24,7 @@ public class UpdatePartnerSectionLocalizationHandlerTests
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<ILocalizationService<PartnerSection, PartnerSectionLocalization>> _mockSectionLocalizationService;
     private readonly Mock<ILocalizationService<Partner, PartnerLocalization>> _mockPartnerLocalizationService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<UpdatePartnerSectionLocalizationCommand> _validator;
     private readonly UpdatePartnerSectionLocalizationHandler _handler;
 
@@ -70,8 +72,8 @@ public class UpdatePartnerSectionLocalizationHandlerTests
         _handler = new UpdatePartnerSectionLocalizationHandler(
             _mockMapper.Object, _validator, _mockRepositoryWrapper.Object, _mockSectionLocalizationService.Object, partnersUpdater);
 
-        _mockRepositoryWrapper.Setup(r => r.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
         _mockRepositoryWrapper.Setup(r => r.PartnerSectionsRepository.GetFirstOrDefaultAsync(It.IsAny<QueryOptions<PartnerSection>>()))
             .ReturnsAsync(_section);
     }
@@ -95,6 +97,7 @@ public class UpdatePartnerSectionLocalizationHandlerTests
         _mockPartnerLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.IsAny<IEnumerable<PartnerLocalization>>(), false),
             Times.Never);
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -110,6 +113,7 @@ public class UpdatePartnerSectionLocalizationHandlerTests
         _mockPartnerLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.Is<IEnumerable<PartnerLocalization>>(l => l.Count() == 2), false),
             Times.Once);
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

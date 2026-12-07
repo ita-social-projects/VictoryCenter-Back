@@ -1,7 +1,8 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using FluentValidation.Results;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.HippotherapyPrograms.Update;
 using VictoryCenter.BLL.Constants;
@@ -23,6 +24,7 @@ public class UpdateHippotherapyProgramTests
     private readonly Mock<IRepositoryWrapper> _repo = new();
     private readonly Mock<IValidator<UpdateHippotherapyProgramCommand>> _validator = new();
     private readonly Mock<ISlugService> _slugService = new();
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
 
     private static readonly List<HippotherapyProgramCategory> Categories =
     [
@@ -198,6 +200,8 @@ public class UpdateHippotherapyProgramTests
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -823,8 +827,8 @@ public class UpdateHippotherapyProgramTests
             .ReturnsAsync(saveChanges);
 
         _repo
-            .Setup(r => r.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+            .Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
     }
 
     private void SetUpValidatorToThrow(string message)

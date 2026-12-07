@@ -1,3 +1,4 @@
+using System.Data;
 using FluentResults;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +36,8 @@ public class DeleteTeamMemberHandler : IRequestHandler<DeleteTeamMemberCommand, 
                 return Result.Fail<long>(NotFoundErrors.NotFound(request.Id, typeof(TeamMember)));
             }
 
-            using (var transactionScope = _repositoryWrapper.BeginTransaction())
+            await using (var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken))
             {
                 var categoryId = entityToDelete.CategoryId;
 
@@ -51,7 +53,7 @@ public class DeleteTeamMemberHandler : IRequestHandler<DeleteTeamMemberCommand, 
 
                 await _repositoryWrapper.SaveChangesAsync();
 
-                transactionScope.Complete();
+                await transaction.CommitAsync(cancellationToken);
 
                 return Result.Ok(entityToDelete.Id);
             }

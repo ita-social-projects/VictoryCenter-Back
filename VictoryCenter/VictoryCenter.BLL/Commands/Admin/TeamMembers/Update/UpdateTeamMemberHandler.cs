@@ -1,4 +1,4 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -72,7 +72,7 @@ public class UpdateTeamMemberHandler : IRequestHandler<UpdateTeamMemberCommand, 
                 }
             }
 
-            using (TransactionScope scope = _repositoryWrapper.BeginTransaction())
+            await using (var transaction = await _repositoryWrapper.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken))
             {
                 var rowsAffected = 0;
 
@@ -111,7 +111,7 @@ public class UpdateTeamMemberHandler : IRequestHandler<UpdateTeamMemberCommand, 
 
                     TeamMemberDto? resultDto = _mapper.Map<TeamMember, TeamMemberDto>(entityToUpdate);
 
-                    scope.Complete();
+                    await transaction.CommitAsync(cancellationToken);
 
                     return Result.Ok(resultDto);
                 }
