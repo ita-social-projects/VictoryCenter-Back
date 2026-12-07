@@ -46,7 +46,7 @@ public class GetHippotherapyProgramBySlugHandler
         }
 
         var assignFaqQuestionsResult = await FaqQuestionHelper
-            .AssignSectionContentFaqQuestionsAsync(_repositoryWrapper, program.Sections);
+            .AssignSectionContentFaqQuestionsAsync(_repositoryWrapper, program.Sections, onlyPublished: true);
 
         if (assignFaqQuestionsResult.IsFailed)
         {
