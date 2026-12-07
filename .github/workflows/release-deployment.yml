@@ -27,6 +27,8 @@ jobs:
        id: tag
        run: |
          sanitized_branch="${GITHUB_REF_NAME//[^a-zA-Z0-9._-]/-}"
+         max_branch_len=$((128 - ${#RUN_NUM} - 1))
+         sanitized_branch="${sanitized_branch:0:max_branch_len}"
          image_tag="${sanitized_branch}.${RUN_NUM}"
          image_ref="victorycenterua/backend:${image_tag}"
 
