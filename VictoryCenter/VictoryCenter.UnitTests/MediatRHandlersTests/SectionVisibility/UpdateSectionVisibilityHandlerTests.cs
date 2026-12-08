@@ -6,6 +6,7 @@ using VictoryCenter.BLL.Errors;
 using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
+using VictoryCenter.UnitTests.Utils;
 using SectionVisibilityEntity = VictoryCenter.DAL.Entities.SectionVisibility;
 
 namespace VictoryCenter.UnitTests.MediatRHandlersTests.SectionVisibility;
@@ -65,7 +66,24 @@ public class UpdateSectionVisibilityHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenSaveConflicts_ReturnsConcurrencyConflict()
+    public async Task Handle_WhenUniqueConstraintViolated_ReturnsConcurrencyConflict()
+    {
+        SetUpExisting(null);
+        _repositoryWrapperMock
+            .Setup(r => r.SectionVisibilitiesRepository.CreateAsync(It.IsAny<SectionVisibilityEntity>()))
+            .ReturnsAsync((SectionVisibilityEntity entity) => entity);
+        _repositoryWrapperMock
+            .Setup(r => r.SaveChangesAsync())
+            .ThrowsAsync(SqlExceptionFactory.CreateDbUpdateException(2601, "Unique constraint violation"));
+
+        var result = await CreateHandler().Handle(Command(PublicSection.History, true), CancellationToken.None);
+
+        Assert.True(result.IsFailed);
+        Assert.True(result.HasError<ConcurrencyConflictError>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenOtherDatabaseErrorOccurs_PropagatesException()
     {
         SetUpExisting(null);
         _repositoryWrapperMock
@@ -73,10 +91,8 @@ public class UpdateSectionVisibilityHandlerTests
             .ReturnsAsync((SectionVisibilityEntity entity) => entity);
         _repositoryWrapperMock.Setup(r => r.SaveChangesAsync()).ThrowsAsync(new DbUpdateException());
 
-        var result = await CreateHandler().Handle(Command(PublicSection.History, true), CancellationToken.None);
-
-        Assert.True(result.IsFailed);
-        Assert.True(result.HasError<ConcurrencyConflictError>());
+        await Assert.ThrowsAsync<DbUpdateException>(
+            () => CreateHandler().Handle(Command(PublicSection.History, true), CancellationToken.None));
     }
 
     private static UpdateSectionVisibilityCommand Command(PublicSection section, bool isHidden)

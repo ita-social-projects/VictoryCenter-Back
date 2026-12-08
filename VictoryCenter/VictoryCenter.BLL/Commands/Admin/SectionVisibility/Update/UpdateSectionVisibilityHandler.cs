@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.DTOs.Common.SectionVisibility;
 using VictoryCenter.BLL.Errors;
+using VictoryCenter.BLL.Helpers;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
 using SectionVisibilityEntity = VictoryCenter.DAL.Entities.SectionVisibility;
@@ -53,7 +54,7 @@ public class UpdateSectionVisibilityHandler
         {
             await _repositoryWrapper.SaveChangesAsync();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (exception.IsUniqueConstraintException())
         {
             return Result.Fail<SectionVisibilityDto>(
                 new ConcurrencyConflictError(ErrorMessagesConstants.ConcurrencyConflict()));
