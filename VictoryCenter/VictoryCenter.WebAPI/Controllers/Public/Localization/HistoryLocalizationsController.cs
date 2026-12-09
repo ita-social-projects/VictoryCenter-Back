@@ -2,10 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using VictoryCenter.BLL.DTOs.Admin.Localization.History;
 using VictoryCenter.BLL.Queries.Admin.Localization.History.GetByEntityId;
 using VictoryCenter.BLL.Queries.Admin.Localization.History.GetByLanguageId;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.WebAPI.Controllers.Common;
+using VictoryCenter.WebAPI.Filters;
 
 namespace VictoryCenter.WebAPI.Controllers.Public.Localization;
 
+[RequireVisibleSection(PublicSection.History)]
 public class HistoryLocalizationsController : PublicApiController
 {
     [HttpGet("entityId/{entityId:long}")]

@@ -722,9 +722,6 @@ namespace VictoryCenter.DAL.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<bool>("IsEventsSectionHidden")
-                        .HasColumnType("bit");
-
                     b.Property<bool>("IsPageDescriptionHidden")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -3827,6 +3824,35 @@ namespace VictoryCenter.DAL.Migrations
                         {
                             t.HasCheckConstraint("CK_ScientificPublications_ResourceRequired", "[PdfBlobName] IS NOT NULL OR [ExternalUrl] IS NOT NULL");
                         });
+                 });
+
+            modelBuilder.Entity("VictoryCenter.DAL.Entities.SectionVisibility", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsHidden")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Section")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Section")
+                        .IsUnique();
+
+                    b.ToTable("SectionVisibilities");
                 });
 
             modelBuilder.Entity("VictoryCenter.DAL.Entities.StorageOperation", b =>

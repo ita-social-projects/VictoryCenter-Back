@@ -55,6 +55,7 @@ using VictoryCenter.DAL.Repositories.Interfaces.ReportProgramExpendituresRecords
 using VictoryCenter.DAL.Repositories.Interfaces.TeamCategories;
 using VictoryCenter.DAL.Repositories.Interfaces.TeamMembers;
 using VictoryCenter.DAL.Repositories.Interfaces.VideoReviews;
+using VictoryCenter.DAL.Repositories.Interfaces.SectionVisibilities;
 using VictoryCenter.DAL.Repositories.Interfaces.VisitorPages;
 using VictoryCenter.DAL.Repositories.Interfaces.WhoWeAreContents;
 using VictoryCenter.DAL.Repositories.Interfaces.WhoWeAreSections;
@@ -166,6 +167,7 @@ public interface IRepositoryWrapper
     IEventNewsCategoryLocalizationsRepository EventNewsCategoryLocalizationsRepository { get; }
     IEventsIntroSectionsRepository EventsIntroSectionsRepository { get; }
     IEventsIntroSectionLocalizationsRepository EventsIntroSectionLocalizationsRepository { get; }
+    ISectionVisibilitiesRepository SectionVisibilitiesRepository { get; }
     IFeedbackReviewsRepository FeedbackReviewsRepository { get; }
     IFeedbackReviewLocalizationsRepository FeedbackReviewLocalizationsRepository { get; }
 
