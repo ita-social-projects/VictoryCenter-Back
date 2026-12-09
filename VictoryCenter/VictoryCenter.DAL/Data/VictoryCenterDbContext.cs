@@ -266,8 +266,6 @@ public class VictoryCenterDbContext : IdentityDbContext<AdminUser, IdentityRole<
                 && operation.FileName == name && operation.Kind == StorageOperationKind.UploadCleanup));
         }
 
-        SetKindValueOfNewMetrics();
-
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -283,8 +281,6 @@ public class VictoryCenterDbContext : IdentityDbContext<AdminUser, IdentityRole<
             CompleteUploadIntent(operation);
         }
 
-        SetKindValueOfNewMetrics();
-
         return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -292,15 +288,6 @@ public class VictoryCenterDbContext : IdentityDbContext<AdminUser, IdentityRole<
     {
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(typeof(VictoryCenterDbContext).Assembly);
-    }
-
-    // Metric.Kind is computed by the database, so the kind of a new metric is saved through KindValue.
-    private void SetKindValueOfNewMetrics()
-    {
-        foreach (var entry in ChangeTracker.Entries<Metric>().Where(entry => entry.State == EntityState.Added))
-        {
-            entry.Property<int?>(Metric.KindValueProperty).CurrentValue = (int)entry.Entity.Kind;
-        }
     }
 
     private List<(StorageFileKind Kind, string Name)> PrepareStorageChanges()
