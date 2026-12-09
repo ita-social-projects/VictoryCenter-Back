@@ -96,7 +96,7 @@ public class BaseTeamMembersValidatorTests
         };
         var result = _validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(x => x.Description)
-            .WithErrorMessage(ErrorMessagesConstants.PropertyMustHaveAMaximumLengthOfNCharacters(
+            .WithErrorMessage(ErrorMessagesConstants.PropertyMustHaveAMaximumVisibleLengthOfNCharacters(
                 nameof(CreateTeamMemberDto.Description),
                 TeamMemberConstants.DescriptionNameMaxLength));
     }
@@ -133,7 +133,7 @@ public class BaseTeamMembersValidatorTests
     }
 
     [Fact]
-    public void BaseTeamMembersValidator_ShouldNotHaveErrors_ForValidPublishedModel()
+    public void BaseTeamMembersValidator_ShouldHaveError_WhenDescriptionTooShortForPublished()
     {
         var model = new CreateTeamMemberDto
         {
@@ -146,7 +146,7 @@ public class BaseTeamMembersValidatorTests
 
         var result = _validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(x => x.Description)
-            .WithErrorMessage(ErrorMessagesConstants.PropertyMustHaveAMinimumLengthOfNCharacters(
+            .WithErrorMessage(ErrorMessagesConstants.PropertyMustHaveAMinimumVisibleLengthOfNCharacters(
                 nameof(CreateTeamMemberDto.Description), TeamMemberConstants.DescriptionNameMinLength));
     }
 
@@ -180,5 +180,61 @@ public class BaseTeamMembersValidatorTests
         };
         var result = _validator.TestValidate(model);
         result.ShouldNotHaveValidationErrorFor(x => x.ImageId);
+    }
+
+    [Fact]
+    public void BaseTeamMembersValidator_ShouldNotHaveError_WhenDescriptionLinkHasLongUrl()
+    {
+        var link = $"<a href=\"https://example.com/{new string('x', 2000)}\" target=\"_blank\" rel=\"noopener noreferrer\">A</a>";
+        var model = CreatePublishedModel(
+            $"<p>{new string('A', TeamMemberConstants.DescriptionNameMaxLength - 1)}{link}</p>");
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldNotHaveValidationErrorFor(x => x.Description);
+    }
+
+    [Fact]
+    public void BaseTeamMembersValidator_ShouldHaveError_WhenDescriptionRawHtmlIsTooLong()
+    {
+        var model = CreatePublishedModel(
+            $"<p><a href=\"https://example.com/{new string('x', 9000)}\">ok text here</a></p>");
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Description);
+    }
+
+    [Fact]
+    public void BaseTeamMembersValidator_ShouldHaveError_WhenDescriptionLinkTextExceedsMaximum()
+    {
+        var model = CreatePublishedModel(
+            $"<p><a href=\"https://example.com\">{new string('A', TeamMemberConstants.DescriptionNameMaxLength + 1)}</a></p>");
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Description);
+    }
+
+    [Fact]
+    public void BaseTeamMembersValidator_ShouldHaveError_WhenDescriptionHasOnlyWhitespaceText()
+    {
+        var model = CreatePublishedModel("<p>   </p>");
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Description);
+    }
+
+    private static CreateTeamMemberDto CreatePublishedModel(string description)
+    {
+        return new CreateTeamMemberDto
+        {
+            FullName = "John Doe",
+            CategoryId = 1,
+            Status = Status.Published,
+            Description = description,
+            ImageId = 123
+        };
     }
 }

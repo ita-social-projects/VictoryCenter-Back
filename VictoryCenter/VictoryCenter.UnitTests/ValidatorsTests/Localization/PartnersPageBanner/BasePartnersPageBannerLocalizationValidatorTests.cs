@@ -1,4 +1,5 @@
 using FluentValidation.TestHelper;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.DTOs.Admin.Localization.PartnersPageBanner;
 using VictoryCenter.BLL.Validators.Localization.PartnersPageBanner;
 
@@ -37,6 +38,32 @@ public class BasePartnersPageBannerLocalizationValidatorTests
         result.ShouldHaveValidationErrorFor(x => x.Title);
     }
 
+    [Fact]
+    public void Validate_ShouldNotHaveError_WhenTitle_HasLinkWithinVisibleLimit()
+    {
+        var model = ValidModel() with
+        {
+            Title = "<p>Our <a href=\"https://example.com/partners\" target=\"_blank\" rel=\"noopener noreferrer\">partners</a></p>",
+        };
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldNotHaveValidationErrorFor(x => x.Title);
+    }
+
+    [Fact]
+    public void Validate_ShouldHaveError_WhenTitle_LinkTextIsTooLong()
+    {
+        var model = ValidModel() with
+        {
+            Title = $"<p><a href=\"https://example.com\" target=\"_blank\" rel=\"noopener noreferrer\">{new string('a', 31)}</a></p>",
+        };
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Title);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -67,6 +94,42 @@ public class BasePartnersPageBannerLocalizationValidatorTests
         var result = _validator.TestValidate(ValidModel());
 
         result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void Validate_ShouldHaveError_WhenTitle_RawHtmlIsTooLong()
+    {
+        var model = ValidModel() with
+        {
+            Title = $"<p><a href=\"https://example.com/{new string('x', 9000)}\">ok</a></p>",
+        };
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Title);
+    }
+
+    [Fact]
+    public void Validate_ShouldHaveError_WhenTitle_HasOnlyWhitespaceText()
+    {
+        var model = ValidModel() with { Title = "<p>   </p>" };
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldHaveValidationErrorFor(x => x.Title);
+    }
+
+    [Fact]
+    public void Validate_ShouldNotHaveError_WhenTitle_HasEntityAtVisibleLimit()
+    {
+        var model = ValidModel() with
+        {
+            Title = $"<p>{new string('a', PartnerConstants.PartnersPageBannerTitleMaxLength - 1)}&amp;</p>",
+        };
+
+        var result = _validator.TestValidate(model);
+
+        result.ShouldNotHaveValidationErrorFor(x => x.Title);
     }
 
     private static UpdatePartnersPageBannerLocalizationDto ValidModel() => new()

@@ -1,6 +1,7 @@
 using FluentValidation;
 using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.DTOs.Admin.TeamMembers;
+using VictoryCenter.BLL.Helpers;
 using VictoryCenter.DAL.Enums;
 
 namespace VictoryCenter.BLL.Validators.TeamMembers;
@@ -35,15 +36,20 @@ public class BaseTeamMembersValidator : AbstractValidator<CreateTeamMemberDto>
             .WithMessage(ErrorMessagesConstants.UnknownStatusValue);
 
         RuleFor(x => x.Description)
+            .Cascade(CascadeMode.Stop)
             .NotEmpty()
             .WithMessage(ErrorMessagesConstants.PropertyIsRequired(
                 nameof(CreateTeamMemberDto.Description)))
-            .MinimumLength(TeamMemberConstants.DescriptionNameMinLength)
-            .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMinimumLengthOfNCharacters(
+            .MaximumLength(TeamMemberConstants.DescriptionMaxRawHtmlLength)
+            .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMaximumLengthOfNCharacters(
+                nameof(CreateTeamMemberDto.Description),
+                TeamMemberConstants.DescriptionMaxRawHtmlLength))
+            .Must(d => HtmlContentHelper.GetVisibleText(d).Length >= TeamMemberConstants.DescriptionNameMinLength)
+            .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMinimumVisibleLengthOfNCharacters(
                 nameof(CreateTeamMemberDto.Description),
                 TeamMemberConstants.DescriptionNameMinLength))
-            .MaximumLength(TeamMemberConstants.DescriptionNameMaxLength)
-            .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMaximumLengthOfNCharacters(
+            .Must(d => HtmlContentHelper.GetVisibleText(d).Length <= TeamMemberConstants.DescriptionNameMaxLength)
+            .WithMessage(ErrorMessagesConstants.PropertyMustHaveAMaximumVisibleLengthOfNCharacters(
                 nameof(CreateTeamMemberDto.Description),
                 TeamMemberConstants.DescriptionNameMaxLength))
             .When(x => x.Status == Status.Published);
