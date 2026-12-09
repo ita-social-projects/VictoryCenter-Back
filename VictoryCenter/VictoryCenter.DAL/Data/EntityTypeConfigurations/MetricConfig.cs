@@ -23,7 +23,6 @@ internal class MetricConfig : IEntityTypeConfiguration<Metric>
             .Property(e => e.Name)
             .IsRequired();
 
-        // The Kind column is a computed copy of KindValue that the previous backend version reads; see #5131.
         entity
             .Property(e => e.Kind)
             .HasColumnName("KindValue")
