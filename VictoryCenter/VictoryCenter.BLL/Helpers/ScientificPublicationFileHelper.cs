@@ -1,0 +1,21 @@
+using VictoryCenter.BLL.Constants;
+
+namespace VictoryCenter.BLL.Helpers;
+
+public static class ScientificPublicationFileHelper
+{
+    public static string GetDisplayFileName(string? clientFileName)
+    {
+        var name = new string((Path.GetFileName(clientFileName) ?? string.Empty).Where(c => !char.IsControl(c)).ToArray()).Trim();
+        var maxLength = ScientificPublicationConstants.PdfFileNameMaxLength;
+        if (name.Length > maxLength)
+        {
+            var extension = Path.GetExtension(name);
+            var stem = Path.GetFileNameWithoutExtension(name);
+            var stemLength = maxLength - extension.Length;
+            name = string.Concat(stem.AsSpan(0, stemLength), extension);
+        }
+
+        return string.IsNullOrWhiteSpace(name) ? "document.pdf" : name;
+    }
+}
