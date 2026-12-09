@@ -57,6 +57,7 @@ using VictoryCenter.DAL.Repositories.Interfaces.ReportProgramExpendituresRecords
 using VictoryCenter.DAL.Repositories.Interfaces.TeamCategories;
 using VictoryCenter.DAL.Repositories.Interfaces.TeamMembers;
 using VictoryCenter.DAL.Repositories.Interfaces.VideoReviews;
+using VictoryCenter.DAL.Repositories.Interfaces.SectionVisibilities;
 using VictoryCenter.DAL.Repositories.Interfaces.VisitorPages;
 using VictoryCenter.DAL.Repositories.Interfaces.WhoWeAreContents;
 using VictoryCenter.DAL.Repositories.Interfaces.WhoWeAreSections;
@@ -113,6 +114,7 @@ using VictoryCenter.DAL.Repositories.Realizations.ReportProgramExpendituresRecor
 using VictoryCenter.DAL.Repositories.Realizations.TeamCategories;
 using VictoryCenter.DAL.Repositories.Realizations.TeamMembers;
 using VictoryCenter.DAL.Repositories.Realizations.VideoReviews;
+using VictoryCenter.DAL.Repositories.Realizations.SectionVisibilities;
 using VictoryCenter.DAL.Repositories.Realizations.VisitorPages;
 using VictoryCenter.DAL.Repositories.Realizations.WhoWeAreContents;
 using VictoryCenter.DAL.Repositories.Realizations.WhoWeAreSections;
@@ -203,6 +205,7 @@ public class RepositoryWrapper : IRepositoryWrapper
     private IEventNewsCategoryRepository? _eventNewsCategoryRepository;
     private IEventNewsCategoryLocalizationsRepository? _eventNewsCategoryLocalizationsRepository;
     private IEventsIntroSectionsRepository? _eventsIntroSectionsRepository;
+    private ISectionVisibilitiesRepository? _sectionVisibilitiesRepository;
     private IEventsIntroSectionLocalizationsRepository? _eventsIntroSectionLocalizationsRepository;
     private IPublishedReportFundsExpendituresRecordsRepository? _publishedReportFundsExpendituresRecordsRepository;
     private IPublishedReportProgramExpendituresRecordsRepository? _publishedReportProgramExpendituresRecordsRepository;
@@ -512,6 +515,9 @@ public class RepositoryWrapper : IRepositoryWrapper
     public IEventsIntroSectionLocalizationsRepository EventsIntroSectionLocalizationsRepository =>
         _eventsIntroSectionLocalizationsRepository ??=
             new EventsIntroSectionLocalizationsRepository(_victoryCenterDbContext);
+
+    public ISectionVisibilitiesRepository SectionVisibilitiesRepository =>
+        _sectionVisibilitiesRepository ??= new SectionVisibilitiesRepository(_victoryCenterDbContext);
 
     public IPublishedReportFundsExpendituresRecordsRepository PublishedReportFundsExpendituresRecordsRepository =>
         _publishedReportFundsExpendituresRecordsRepository ??=

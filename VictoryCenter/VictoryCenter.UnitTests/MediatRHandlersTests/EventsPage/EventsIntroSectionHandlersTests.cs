@@ -233,42 +233,6 @@ public class EventsIntroSectionHandlersTests
         Assert.Equal(ErrorMessagesConstants.NotFound(), result.Errors.Single().Message);
     }
 
-    [Fact]
-    public async Task ToggleSection_Handle_TogglesSectionVisibility()
-    {
-        // Arrange
-        var entity = CreateEntity();
-        var originalVisibility = entity.IsEventsSectionHidden;
-        SetupTrackedEntity(entity);
-        _mapperMock.Setup(mapper => mapper.Map<EventsIntroSectionDto>(entity)).Returns(CreateDto(entity));
-        var handler = new ToggleEventsSectionVisibilityHandler(_repositoryWrapperMock.Object, _mapperMock.Object);
-
-        // Act
-        var result = await handler.Handle(new ToggleEventsSectionVisibilityCommand(), CancellationToken.None);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        Assert.Equal(!originalVisibility, entity.IsEventsSectionHidden);
-        VerifyTrackedUpdate(entity);
-    }
-
-    [Fact]
-    public async Task ToggleSection_Handle_WhenSectionDoesNotExist_ReturnsNotFound()
-    {
-        // Arrange
-        _repositoryMock
-            .Setup(repository => repository.GetFirstOrDefaultAsync(It.IsAny<QueryOptions<EventsIntroSection>>()))
-            .ReturnsAsync((EventsIntroSection?)null);
-        var handler = new ToggleEventsSectionVisibilityHandler(_repositoryWrapperMock.Object, _mapperMock.Object);
-
-        // Act
-        var result = await handler.Handle(new ToggleEventsSectionVisibilityCommand(), CancellationToken.None);
-
-        // Assert
-        Assert.True(result.IsFailed);
-        Assert.Equal(ErrorMessagesConstants.NotFound(), result.Errors.Single().Message);
-    }
-
     private void SetupTrackedEntity(EventsIntroSection entity)
     {
         _repositoryMock
@@ -301,6 +265,5 @@ public class EventsIntroSectionHandlersTests
         PageDescription = entity.PageDescription,
         IsEventsBlockTitleHidden = entity.IsEventsBlockTitleHidden,
         IsPageDescriptionHidden = entity.IsPageDescriptionHidden,
-        IsEventsSectionHidden = entity.IsEventsSectionHidden,
     };
 }

@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.DTOs.Common;
 using VictoryCenter.BLL.DTOs.Public.EventNews;
-using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
@@ -32,14 +31,6 @@ public class GetPublishedEventNewsHandler
         GetPublishedEventNewsQuery request,
         CancellationToken cancellationToken)
     {
-        var intro = await _repositoryWrapper.EventsIntroSectionsRepository.GetFirstOrDefaultAsync(
-            new QueryOptions<EventsIntroSection> { AsNoTracking = true });
-
-        if (intro is { IsEventsSectionHidden: true })
-        {
-            return Result.Ok(new PaginationResult<PublishedEventNewsDto>([], 0));
-        }
-
         var categoryId = request.CategoryId;
         var offset = Math.Max(request.Offset ?? 0, 0);
         var limit = Math.Clamp(
