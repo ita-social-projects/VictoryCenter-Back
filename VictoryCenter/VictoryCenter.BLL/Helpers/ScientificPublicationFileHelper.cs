@@ -6,7 +6,8 @@ public static class ScientificPublicationFileHelper
 {
     public static string GetDisplayFileName(string? clientFileName)
     {
-        var name = new string((Path.GetFileName(clientFileName) ?? string.Empty).Where(c => !char.IsControl(c)).ToArray()).Trim();
+        var normalizedFileName = clientFileName?.Replace('\\', '/');
+        var name = new string((Path.GetFileName(normalizedFileName) ?? string.Empty).Where(c => !char.IsControl(c)).ToArray()).Trim();
         var maxLength = ScientificPublicationConstants.PdfFileNameMaxLength;
         if (name.Length > maxLength)
         {
