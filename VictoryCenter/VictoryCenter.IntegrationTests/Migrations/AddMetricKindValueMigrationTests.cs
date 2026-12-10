@@ -147,8 +147,9 @@ public class AddMetricKindValueMigrationTests : IAsyncLifetime
             Assert.Equal(MetricKind.RaisedFunds, inserted.Kind);
         }
 
-        await using var context = Context();
-        var stored = await context.Metrics.AsNoTracking()
+        // Read the computed Kind column, as the #5094 backend does; the current model reads KindValue instead.
+        await using var reader = PreviousContext();
+        var stored = await reader.Metrics.AsNoTracking()
             .Where(m => m.StatisticId == statisticId)
             .OrderBy(m => m.Priority)
             .ToListAsync();

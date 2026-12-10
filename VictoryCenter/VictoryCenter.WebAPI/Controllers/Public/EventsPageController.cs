@@ -1,10 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using VictoryCenter.BLL.DTOs.Public.EventsPage;
 using VictoryCenter.BLL.Queries.Public.EventsPage.Get;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.WebAPI.Controllers.Common;
+using VictoryCenter.WebAPI.Filters;
 
 namespace VictoryCenter.WebAPI.Controllers.Public;
 
+[RequireVisibleSection(PublicSection.EventsAndNews)]
 public class EventsPageController : PublicApiController
 {
     [HttpGet("public")]

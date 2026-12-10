@@ -14,7 +14,5 @@ public class EventsIntroSectionDto
 
     public bool IsPageDescriptionHidden { get; set; }
 
-    public bool IsEventsSectionHidden { get; set; }
-
     public List<EventsIntroSectionLocalizationDto> Localizations { get; set; } = [];
 }

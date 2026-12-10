@@ -1,9 +1,10 @@
 using FluentResults;
+using VictoryCenter.BLL.Errors;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Entities.HippotherapyProgramContents;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
-using VictoryCenter.BLL.Errors;
 
 namespace VictoryCenter.BLL.Helpers;
 
@@ -11,7 +12,8 @@ public static class FaqQuestionHelper
 {
     public static async Task<Result> AssignSectionContentFaqQuestionsAsync(
         IRepositoryWrapper repositoryWrapper,
-        IEnumerable<HippotherapyProgramSection> sections)
+        IEnumerable<HippotherapyProgramSection> sections,
+        bool onlyPublished = false)
     {
         var faqQuestionIds = (sections ?? [])
             .SelectMany(s => s.Contents ?? [])
@@ -41,9 +43,20 @@ public static class FaqQuestionHelper
             return Result.Fail(NotFoundErrors.NotFound(missingIds, typeof(FaqQuestion)));
         }
 
-        foreach (var content in (sections ?? []).SelectMany(s => s.Contents ?? []).OfType<FaqQuestionProgramContent>())
+        foreach (var contents in (sections ?? []).Select(s => s.Contents ?? []))
         {
-            content.FaqQuestion = faqQuestionsById[content.FaqQuestionId];
+            foreach (var content in contents.OfType<FaqQuestionProgramContent>().ToList())
+            {
+                var faqQuestion = faqQuestionsById[content.FaqQuestionId];
+
+                if (onlyPublished && faqQuestion.Status != Status.Published)
+                {
+                    contents.Remove(content);
+                    continue;
+                }
+
+                content.FaqQuestion = faqQuestion;
+            }
         }
 
         return Result.Ok();

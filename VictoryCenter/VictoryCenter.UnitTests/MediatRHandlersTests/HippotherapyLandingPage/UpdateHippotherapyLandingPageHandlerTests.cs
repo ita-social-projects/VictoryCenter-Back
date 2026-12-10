@@ -1,9 +1,10 @@
+using System.Data;
 using System.Linq.Expressions;
-using System.Transactions;
 using AutoMapper;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.HippotherapyLandingPage.Update;
 using VictoryCenter.BLL.Constants;
@@ -18,7 +19,6 @@ using VictoryCenter.DAL.Entities.Localization;
 using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
-
 using EntityHippotherapyLandingPage = VictoryCenter.DAL.Entities.HippotherapyLandingPage;
 
 namespace VictoryCenter.UnitTests.MediatRHandlersTests.HippotherapyLandingPage;
@@ -34,12 +34,13 @@ public class UpdateHippotherapyLandingPageHandlerTests
     private readonly Mock<IValidator<UpdateHippotherapyLandingPageCommand>> _validatorMock = new();
     private readonly Mock<IReorderService> _reorderServiceMock = new();
     private readonly Mock<IHippotherapyLandingPageResponseFactory> _responseFactoryMock = new();
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
 
     public UpdateHippotherapyLandingPageHandlerTests()
     {
         _repositoryWrapperMock
-            .Setup(x => x.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+            .Setup(x => x.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
         _repositoryWrapperMock.Setup(x => x.SaveChangesAsync()).ReturnsAsync(1);
 
         _reorderServiceMock
@@ -81,7 +82,7 @@ public class UpdateHippotherapyLandingPageHandlerTests
         // Assert
         Assert.True(result.IsFailed);
         Assert.Equal("Validation failed", result.Errors[0].Message);
-        _repositoryWrapperMock.Verify(x => x.BeginTransaction(), Times.Never);
+        _repositoryWrapperMock.Verify(x => x.BeginTransactionAsync(It.IsAny<IsolationLevel>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -102,7 +103,7 @@ public class UpdateHippotherapyLandingPageHandlerTests
         // Assert
         Assert.True(result.IsFailed);
         Assert.Contains(ErrorMessagesConstants.NotFound([999L], typeof(Image)), result.Errors.Select(e => e.Message));
-        _repositoryWrapperMock.Verify(x => x.BeginTransaction(), Times.Never);
+        _repositoryWrapperMock.Verify(x => x.BeginTransactionAsync(It.IsAny<IsolationLevel>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -119,8 +120,11 @@ public class UpdateHippotherapyLandingPageHandlerTests
 
         // Assert
         Assert.True(result.IsSuccess);
+
         _repositoryWrapperMock.Verify(x => x.HippotherapyLandingPagesRepository.CreateAsync(It.IsAny<EntityHippotherapyLandingPage>()), Times.Once);
         _repositoryWrapperMock.Verify(x => x.HippotherapyLandingPagesRepository.Update(It.IsAny<EntityHippotherapyLandingPage>()), Times.Never);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -1196,23 +1200,42 @@ public class UpdateHippotherapyLandingPageHandlerTests
             Id = pageId,
             IntroSection = new HippotherapyLandingPageIntroSection
             {
-                Id = 11, HippotherapyLandingPageId = pageId, Title = "Old intro title", Description = "Old intro description", ImageId = ExistingImageId1,
+                Id = 11,
+                HippotherapyLandingPageId = pageId,
+                Title = "Old intro title",
+                Description = "Old intro description",
+                ImageId = ExistingImageId1,
             },
             DescriptionSection = new HippotherapyLandingPageDescriptionSection
             {
-                Id = 12, HippotherapyLandingPageId = pageId, Title = "Old description title", Description = "Old description text",
+                Id = 12,
+                HippotherapyLandingPageId = pageId,
+                Title = "Old description title",
+                Description = "Old description text",
             },
             QuoteSection = new HippotherapyLandingPageQuoteSection
             {
-                Id = 13, HippotherapyLandingPageId = pageId, QuoteText = "Old quote text", AuthorName = "Old author", ImageId = ExistingImageId2,
+                Id = 13,
+                HippotherapyLandingPageId = pageId,
+                QuoteText = "Old quote text",
+                AuthorName = "Old author",
+                ImageId = ExistingImageId2,
             },
             HippoventionSection = new HippotherapyLandingPageHippoventionSection
             {
-                Id = 14, HippotherapyLandingPageId = pageId, Title = "Old hippovention title", Description = "Old hippovention description",
+                Id = 14,
+                HippotherapyLandingPageId = pageId,
+                Title = "Old hippovention title",
+                Description = "Old hippovention description",
             },
             HippoventionCenterSection = new HippotherapyLandingPageHippoventionCenterSection
             {
-                Id = 15, HippotherapyLandingPageId = pageId, Title = "Old center title", Description = "Old center description", Pros = "Old pros text", ImageId = ExistingImageId1,
+                Id = 15,
+                HippotherapyLandingPageId = pageId,
+                Title = "Old center title",
+                Description = "Old center description",
+                Pros = "Old pros text",
+                ImageId = ExistingImageId1,
             },
             AdvantagesSection = new HippotherapyLandingPageAdvantagesSection
             {
@@ -1229,7 +1252,10 @@ public class UpdateHippotherapyLandingPageHandlerTests
             },
             AnalysisSection = new HippotherapyLandingPageAnalysisSection
             {
-                Id = 17, HippotherapyLandingPageId = pageId, Title = "Old analysis title", Description = "Old analysis description",
+                Id = 17,
+                HippotherapyLandingPageId = pageId,
+                Title = "Old analysis title",
+                Description = "Old analysis description",
             },
             ScientificReferencesSection = new HippotherapyLandingPageScientificReferencesSection
             {
@@ -1245,7 +1271,10 @@ public class UpdateHippotherapyLandingPageHandlerTests
             },
             AnotherQuoteSection = new HippotherapyLandingPageAnotherQuoteSection
             {
-                Id = 19, HippotherapyLandingPageId = pageId, QuoteText = "Old another quote", AuthorName = "Old author two",
+                Id = 19,
+                HippotherapyLandingPageId = pageId,
+                QuoteText = "Old another quote",
+                AuthorName = "Old author two",
             },
             ParticipantsSection = new HippotherapyLandingPageParticipantsSection
             {
@@ -1285,7 +1314,10 @@ public class UpdateHippotherapyLandingPageHandlerTests
         HippoventionSection = new UpdateTextSectionDto { Title = "New hippovention title", Description = "New hippovention description" },
         HippoventionCenterSection = new UpdateHippoventionCenterSectionDto
         {
-            Title = "New center title", Description = "New center description", Pros = "New pros text", ImageId = ExistingImageId1,
+            Title = "New center title",
+            Description = "New center description",
+            Pros = "New pros text",
+            ImageId = ExistingImageId1,
         },
         AdvantagesSection = new UpdateGallerySectionDto
         {

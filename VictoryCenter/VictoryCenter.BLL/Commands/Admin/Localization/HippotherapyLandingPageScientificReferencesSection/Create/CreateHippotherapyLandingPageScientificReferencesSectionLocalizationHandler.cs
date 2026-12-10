@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -55,7 +56,8 @@ public class CreateHippotherapyLandingPageScientificReferencesSectionLocalizatio
                     NotFoundErrors.NotFound(dto.EntityId, typeof(HippotherapyLandingPageScientificReferencesSectionEntity)));
             }
 
-            using var transaction = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             var entity = _mapper.Map<HippotherapyLandingPageScientificReferencesSectionLocalization>(dto);
             var result = await _localizationService.CreateEntityLocalizationAsync(entity);
@@ -66,7 +68,7 @@ public class CreateHippotherapyLandingPageScientificReferencesSectionLocalizatio
                 return Result.Fail<HippotherapyLandingPageScientificReferencesSectionLocalizationDto>(referencesResult.Errors);
             }
 
-            transaction.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             var responseDto = _mapper.Map<HippotherapyLandingPageScientificReferencesSectionLocalizationDto>(result);
             responseDto.References = referencesResult.Value;

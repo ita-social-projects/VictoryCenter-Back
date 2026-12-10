@@ -109,6 +109,7 @@ public static class ServicesConfiguration
 
         var connectionString = configuration.GetConnectionString("DefaultConnection");
 
+        services.AddSingleton<ISafeLinkUrlValidator, SafeLinkUrlValidator>();
         services.AddSingleton<IRichTextSanitizer, RichTextSanitizer>();
         services.AddSingleton<RichTextSanitizationInterceptor>();
         services.AddSingleton<IAuditLogFactory, AuditLogFactory>();
@@ -634,7 +635,7 @@ public static class ServicesConfiguration
 
         var pdfSection = new PdfSection
         {
-            Title = "Результат у звітах",
+            Title = "Документи",
             Description = "Для того, щоб побачити детальнішу інформацію, завантажте звіт конкретного року. Якщо цікавить щось інше, чи бажаєте дізнатись більше, зверніться до нас",
             CreatedAt = DateTimeOffset.UtcNow
         };

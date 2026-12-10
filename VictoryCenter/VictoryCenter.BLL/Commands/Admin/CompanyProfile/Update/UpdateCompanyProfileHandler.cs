@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -56,7 +57,8 @@ public class UpdateCompanyProfileHandler : IRequestHandler<UpdateCompanyProfileC
                     NotFoundErrors.NotFound());
             }
 
-            using (var scope = _repositoryWrapper.BeginTransaction())
+            await using (var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken))
             {
                 _mapper.Map(request.UpdateCompanyProfileDto.Contacts, entity.Contact);
                 _mapper.Map(request.UpdateCompanyProfileDto.Requisites, entity.Requisite);
@@ -92,7 +94,7 @@ public class UpdateCompanyProfileHandler : IRequestHandler<UpdateCompanyProfileC
 
                 foreach (var localizationDto in request.UpdateCompanyProfileDto.Contacts.Localizations)
                 {
-                    if(contactLocalizationByLanguage.TryGetValue(localizationDto.LanguageId, out var existingLocalization))
+                    if (contactLocalizationByLanguage.TryGetValue(localizationDto.LanguageId, out var existingLocalization))
                     {
                         _mapper.Map(localizationDto, existingLocalization);
                         continue;
@@ -105,7 +107,7 @@ public class UpdateCompanyProfileHandler : IRequestHandler<UpdateCompanyProfileC
 
                 foreach (var localizationDto in request.UpdateCompanyProfileDto.Requisites.Localizations)
                 {
-                    if(requisiteLocalizationByLanguage.TryGetValue(localizationDto.LanguageId, out var existingLocalization))
+                    if (requisiteLocalizationByLanguage.TryGetValue(localizationDto.LanguageId, out var existingLocalization))
                     {
                         _mapper.Map(localizationDto, existingLocalization);
                         continue;
@@ -118,7 +120,7 @@ public class UpdateCompanyProfileHandler : IRequestHandler<UpdateCompanyProfileC
 
                 await _repositoryWrapper.SaveChangesAsync();
 
-                scope.Complete();
+                await transaction.CommitAsync(cancellationToken);
             }
 
             var created = await _repositoryWrapper.CompanyProfileRepository.GetFirstOrDefaultAsync(

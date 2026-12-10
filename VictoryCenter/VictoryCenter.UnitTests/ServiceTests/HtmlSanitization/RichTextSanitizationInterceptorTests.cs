@@ -19,7 +19,7 @@ public class RichTextSanitizationInterceptorTests
     public RichTextSanitizationInterceptorTests()
     {
         var interceptor = new RichTextSanitizationInterceptor(
-            new RichTextSanitizer(),
+            new RichTextSanitizer(new SafeLinkUrlValidator()),
             _mockLogger.Object);
 
         var options = new DbContextOptionsBuilder<TestDbContext>()
@@ -181,6 +181,78 @@ public class RichTextSanitizationInterceptorTests
                 It.IsAny<Exception>(),
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
             Times.Never);
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_SafeLink_ShouldBeStoredWithoutWarning()
+    {
+        // Arrange
+        const string html = "<p>Visit <a href=\"https://example.com\" target=\"_blank\" rel=\"noopener noreferrer\">example</a> today</p>";
+        var entity = new TestEntity { Content = html };
+        _context.TestEntities.Add(entity);
+
+        // Act
+        await _context.SaveChangesAsync();
+
+        // Assert
+        var stored = await GetStoredEntityAsync(entity.Id);
+        Assert.Equal(html, stored.Content);
+        _mockLogger.Verify(
+            x => x.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_LinkWithoutTargetAndRel_ShouldStoreThemWithoutWarning()
+    {
+        // Arrange
+        var entity = new TestEntity { Content = "<p><a href=\"https://example.com\">example</a></p>" };
+        _context.TestEntities.Add(entity);
+
+        // Act
+        await _context.SaveChangesAsync();
+
+        // Assert
+        var stored = await GetStoredEntityAsync(entity.Id);
+        Assert.Equal("<p><a href=\"https://example.com\" target=\"_blank\" rel=\"noopener noreferrer\">example</a></p>", stored.Content);
+        _mockLogger.Verify(
+            x => x.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_UnsafeLink_ShouldUnwrapAndLogWarning()
+    {
+        // Arrange
+        var entity = new TestEntity { Content = "<p><a href=\"javascript:alert(1)\">click</a></p>" };
+        _context.TestEntities.Add(entity);
+
+        // Act
+        await _context.SaveChangesAsync();
+
+        // Assert
+        var stored = await GetStoredEntityAsync(entity.Id);
+        Assert.Equal("<p>click</p>", stored.Content);
+        _mockLogger.Verify(
+            x => x.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((v, t) =>
+                    v.ToString()!.Contains("TestEntity.Content")
+                    && v.ToString()!.Contains("unsafe href (javascript)")),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
     }
 
     private async Task<TestEntity> GetStoredEntityAsync(long id)

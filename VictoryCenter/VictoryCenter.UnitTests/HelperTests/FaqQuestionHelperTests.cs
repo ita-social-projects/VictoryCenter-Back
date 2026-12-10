@@ -3,6 +3,7 @@ using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Helpers;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Entities.HippotherapyProgramContents;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Interfaces.FaqQuestions;
 using VictoryCenter.DAL.Repositories.Options;
@@ -116,6 +117,30 @@ public class FaqQuestionHelperTests
             result.Errors[0].Message);
     }
 
+    [Fact]
+    public async Task AssignSectionContentFaqQuestionsAsync_OnlyPublishedTrue_AssignsPublishedAndRemovesDraftFromContents()
+    {
+        var publishedFaq = MakeFaqQuestion(1, Status.Published);
+        var draftFaq = MakeFaqQuestion(2, Status.Draft);
+        var publishedContent = MakeFaqContent(faqQuestionId: 1);
+        var draftContent = MakeFaqContent(faqQuestionId: 2);
+        var section = SectionWithContents(publishedContent, draftContent);
+        var sections = new[] { section };
+
+        _faqRepoMock
+            .Setup(r => r.GetAllAsync(It.IsAny<QueryOptions<FaqQuestion>>()))
+            .ReturnsAsync([publishedFaq, draftFaq]);
+
+        var result = await FaqQuestionHelper.AssignSectionContentFaqQuestionsAsync(
+            _wrapperMock.Object, sections, onlyPublished: true);
+
+        Assert.True(result.IsSuccess);
+        Assert.Same(publishedFaq, publishedContent.FaqQuestion);
+        Assert.Null(draftContent.FaqQuestion);
+        var remainingContent = Assert.Single(section.Contents);
+        Assert.Same(publishedContent, remainingContent);
+    }
+
     private static HippotherapyProgramSection SectionWithContents(
         params FaqQuestionProgramContent[] contents)
     {
@@ -130,8 +155,8 @@ public class FaqQuestionHelperTests
         return new FaqQuestionProgramContent { FaqQuestionId = faqQuestionId };
     }
 
-    private static FaqQuestion MakeFaqQuestion(long id)
+    private static FaqQuestion MakeFaqQuestion(long id, Status status = Status.Published)
     {
-        return new FaqQuestion { Id = id, QuestionText = "Q", AnswerText = "A" };
+        return new FaqQuestion { Id = id, QuestionText = "Q", AnswerText = "A", Status = status };
     }
 }

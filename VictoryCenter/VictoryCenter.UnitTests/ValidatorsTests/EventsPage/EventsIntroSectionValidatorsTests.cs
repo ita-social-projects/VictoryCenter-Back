@@ -230,4 +230,32 @@ public class EventsIntroSectionValidatorsTests
 
         result.ShouldNotHaveAnyValidationErrors();
     }
+
+    [Fact]
+    public void Description_WhenLinkHasLongUrl_CountsOnlyVisibleText()
+    {
+        var link = $"<a href=\"https://example.com/{new string('x', 2000)}\" target=\"_blank\" rel=\"noopener noreferrer\">A</a>";
+
+        var result = new UpdateEventsPageDescriptionDtoValidator().TestValidate(new UpdateEventsPageDescriptionDto
+        {
+            PageDescription = $"<p>{new string('A', EventsPageConstants.PageDescriptionMaxLength - 1)}{link}</p>",
+        });
+
+        result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void Description_WhenLinkTextExceedsMaximum_HasValidationError()
+    {
+        var link = $"<a href=\"https://example.com\" target=\"_blank\" rel=\"noopener noreferrer\">{new string('A', EventsPageConstants.PageDescriptionMaxLength + 1)}</a>";
+
+        var result = new UpdateEventsPageDescriptionDtoValidator().TestValidate(new UpdateEventsPageDescriptionDto
+        {
+            PageDescription = $"<p>{link}</p>",
+        });
+
+        result.ShouldHaveValidationErrorFor(x => x.PageDescription)
+            .WithErrorMessage(ErrorMessagesConstants.PropertyMustHaveAMaximumVisibleLengthOfNCharacters(
+                nameof(UpdateEventsPageDescriptionDto.PageDescription), EventsPageConstants.PageDescriptionMaxLength));
+    }
 }

@@ -1,5 +1,6 @@
+using System.Data;
 using System.Linq.Expressions;
-using System.Transactions;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Exceptions.ReorderExceptions;
@@ -21,6 +22,7 @@ public class ReorderServiceTests
 {
     private readonly Mock<IRepositoryWrapper> _repositoryWrapperMock;
     private readonly Mock<IRepositoryBase<TestOrderableEntity>> _repositoryMock;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly ReorderService _reorderService;
 
     public ReorderServiceTests()
@@ -29,8 +31,8 @@ public class ReorderServiceTests
         _repositoryMock = new Mock<IRepositoryBase<TestOrderableEntity>>();
         _repositoryWrapperMock.Setup(x => x.GetRepository<TestOrderableEntity>())
             .Returns(_repositoryMock.Object);
-        _repositoryWrapperMock.Setup(x => x.BeginTransaction())
-            .Returns(() => new TransactionScope());
+        _repositoryWrapperMock.Setup(x => x.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
         _reorderService = new ReorderService(_repositoryWrapperMock.Object);
     }
 
@@ -47,7 +49,7 @@ public class ReorderServiceTests
         // Assert
         _repositoryMock.Verify(x => x.GetAllAsync(It.IsAny<QueryOptions<TestOrderableEntity>>()), Times.Never);
         _repositoryWrapperMock.Verify(x => x.SaveChangesAsync(), Times.Never);
-        _repositoryWrapperMock.Verify(x => x.BeginTransaction(), Times.Never);
+        _repositoryWrapperMock.Verify(x => x.BeginTransactionAsync(It.IsAny<IsolationLevel>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -191,6 +193,8 @@ public class ReorderServiceTests
         _repositoryMock.Verify(x => x.Update(It.IsAny<TestOrderableEntity>()), Times.Exactly(6));
 
         _repositoryWrapperMock.Verify(x => x.SaveChangesAsync(), Times.Exactly(2));
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
 
         Assert.Equal(1, entities.First(e => e.Id == 2).Priority);
         Assert.Equal(2, entities.First(e => e.Id == 1).Priority);

@@ -2,6 +2,7 @@ namespace VictoryCenter.BLL.Constants;
 
 public static class PartnerConstants
 {
+    public const int PartnersPageBannerTitleMaxRawHtmlLength = 8192;
     public static readonly int PartnersSectionTitleMaxLength = 50;
     public static readonly int PartnersSectionTitleMinLength = 10;
     public static readonly int PartnersSectionDescriptionMaxLength = 70;

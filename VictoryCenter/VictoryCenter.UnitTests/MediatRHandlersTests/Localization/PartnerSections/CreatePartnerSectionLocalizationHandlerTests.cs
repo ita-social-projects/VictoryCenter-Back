@@ -1,7 +1,8 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Localization.PartnerSections.Create;
 using VictoryCenter.BLL.Constants;
@@ -23,6 +24,7 @@ public class CreatePartnerSectionLocalizationHandlerTests
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<ILocalizationService<PartnerSection, PartnerSectionLocalization>> _mockSectionLocalizationService;
     private readonly Mock<ILocalizationService<Partner, PartnerLocalization>> _mockPartnerLocalizationService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<CreatePartnerSectionLocalizationCommand> _validator;
     private readonly CreatePartnerSectionLocalizationHandler _handler;
 
@@ -67,8 +69,8 @@ public class CreatePartnerSectionLocalizationHandlerTests
         _handler = new CreatePartnerSectionLocalizationHandler(
             _mockMapper.Object, _validator, _mockRepositoryWrapper.Object, _mockSectionLocalizationService.Object, partnersUpdater);
 
-        _mockRepositoryWrapper.Setup(r => r.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
         _mockRepositoryWrapper.Setup(r => r.PartnerSectionsRepository.GetFirstOrDefaultAsync(It.IsAny<QueryOptions<PartnerSection>>()))
             .ReturnsAsync(_section);
     }
@@ -88,6 +90,7 @@ public class CreatePartnerSectionLocalizationHandlerTests
         _mockPartnerLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.Is<IEnumerable<PartnerLocalization>>(l => l.Count() == 2), false),
             Times.Once);
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -58,7 +59,8 @@ public class CreatePartnerSectionLocalizationHandler
                 return Result.Fail<PartnerSectionLocalizationDto>(NotFoundErrors.NotFound(dto.EntityId, typeof(PartnerSection)));
             }
 
-            using var transaction = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             var sectionEntity = _mapper.Map<PartnerSectionLocalization>(dto);
             var createdSection = await _sectionLocalizationService.CreateEntityLocalizationAsync(sectionEntity);
@@ -69,7 +71,7 @@ public class CreatePartnerSectionLocalizationHandler
                 return Result.Fail<PartnerSectionLocalizationDto>(partnersResult.Errors);
             }
 
-            transaction.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             var response = _mapper.Map<PartnerSectionLocalizationDto>(createdSection) with
             {

@@ -22,8 +22,5 @@ public class EventsIntroSection : BaseEntity, ITranslatedEntity<EventsIntroSecti
     [Audited]
     public bool IsPageDescriptionHidden { get; set; }
 
-    [Audited]
-    public bool IsEventsSectionHidden { get; set; }
-
     public ICollection<EventsIntroSectionLocalization> Localizations { get; set; } = [];
 }

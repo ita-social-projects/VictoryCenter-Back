@@ -1,8 +1,9 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Localization.MainPage.Update;
 using VictoryCenter.BLL.Constants;
@@ -28,6 +29,7 @@ public class UpdateMainPageLocalizationHandlerTests
     private readonly Mock<ILocalizationService<MainPartners, MainPartnersLocalization>> _mockMainPartnersService;
     private readonly Mock<ILocalizationService<MainDonations, MainDonationsLocalization>> _mockMainDonationsService;
     private readonly Mock<IValidator<UpdateMainPageLocalizationCommand>> _mockValidator;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
 
     private readonly long _entityId = 1;
     private readonly long _languageId = 2;
@@ -117,8 +119,8 @@ public class UpdateMainPageLocalizationHandlerTests
         _mockValidator = new Mock<IValidator<UpdateMainPageLocalizationCommand>>();
 
         _mockRepositoryWrapper
-            .Setup(r => r.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+            .Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         _mockValidator
             .Setup(v => v.ValidateAsync(It.IsAny<IValidationContext>(), It.IsAny<CancellationToken>()))
@@ -143,6 +145,8 @@ public class UpdateMainPageLocalizationHandlerTests
         Assert.NotNull(result.Value.MainAboutUs);
         Assert.NotNull(result.Value.MainPartners);
         Assert.NotNull(result.Value.MainDonations);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -172,6 +176,7 @@ public class UpdateMainPageLocalizationHandlerTests
         _mockMainAboutUsService.Verify(s => s.UpdateEntityLocalizationAsync(It.IsAny<MainAboutUsLocalization>()), Times.Never);
         _mockMainPartnersService.Verify(s => s.UpdateEntityLocalizationAsync(It.IsAny<MainPartnersLocalization>()), Times.Never);
         _mockMainDonationsService.Verify(s => s.UpdateEntityLocalizationAsync(It.IsAny<MainDonationsLocalization>()), Times.Never);
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -248,6 +253,8 @@ public class UpdateMainPageLocalizationHandlerTests
         _mockMainAboutUsService.Verify(s => s.UpdateEntityLocalizationAsync(It.IsAny<MainAboutUsLocalization>()), Times.Never);
         _mockMainPartnersService.Verify(s => s.UpdateEntityLocalizationAsync(It.IsAny<MainPartnersLocalization>()), Times.Never);
         _mockMainDonationsService.Verify(s => s.UpdateEntityLocalizationAsync(It.IsAny<MainDonationsLocalization>()), Times.Never);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

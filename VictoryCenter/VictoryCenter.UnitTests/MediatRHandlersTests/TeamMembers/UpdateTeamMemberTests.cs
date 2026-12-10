@@ -1,8 +1,9 @@
+using System.Data;
 using System.Linq.Expressions;
-using System.Transactions;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.TeamMembers.Update;
 using VictoryCenter.BLL.Constants;
@@ -22,6 +23,7 @@ public class UpdateTeamMemberTests
     private readonly Mock<IMapper> _mockMapper;
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<IReorderService> _mockReorderService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<UpdateTeamMemberCommand> _validator;
 
     private readonly TeamCategory _testCategory = new()
@@ -134,6 +136,8 @@ public class UpdateTeamMemberTests
         Assert.Equal(testUpdatedTeamMemberDto.Status, result.Value.Status);
         Assert.Equal(testUpdatedTeamMemberDto.FullName, result.Value.FullName);
         Assert.Equal(testUpdatedTeamMemberDto.Description, result.Value.Description);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -175,6 +179,8 @@ public class UpdateTeamMemberTests
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
         Assert.All(result.Value.Localizations, l => Assert.Equal(TranslationStatus.Outdated, l.TranslationStatus));
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -349,8 +355,8 @@ public class UpdateTeamMemberTests
         _mockRepositoryWrapper.Setup(x => x.SaveChangesAsync())
             .ReturnsAsync(saveResult);
 
-        _mockRepositoryWrapper.Setup(x => x.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(x => x.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         _mockRepositoryWrapper
             .Setup(x => x.TeamCategoriesRepository.GetFirstOrDefaultAsync(It.IsAny<QueryOptions<TeamCategory>>()))

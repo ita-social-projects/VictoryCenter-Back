@@ -751,9 +751,6 @@ namespace VictoryCenter.DAL.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<bool>("IsEventsSectionHidden")
-                        .HasColumnType("bit");
-
                     b.Property<bool>("IsPageDescriptionHidden")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -3318,12 +3315,8 @@ namespace VictoryCenter.DAL.Migrations
                         .HasDefaultValue(false);
 
                     b.Property<int>("Kind")
-                        .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("int")
-                        .HasComputedColumnSql("COALESCE([KindValue], CASE WHEN [Type] = 2 THEN 1 ELSE 0 END)", false);
-
-                    b.Property<int?>("KindValue")
-                        .HasColumnType("int");
+                        .HasColumnName("KindValue");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -3343,11 +3336,6 @@ namespace VictoryCenter.DAL.Migrations
 
                     b.Property<long>("StatisticId")
                         .HasColumnType("bigint");
-
-                    b.Property<int>("Type")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
 
                     b.Property<int>("Value")
                         .HasColumnType("int");
@@ -3795,6 +3783,35 @@ namespace VictoryCenter.DAL.Migrations
                         .IsUnique();
 
                     b.ToTable("ReportProgramExpendituresRecords");
+                });
+
+            modelBuilder.Entity("VictoryCenter.DAL.Entities.SectionVisibility", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsHidden")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Section")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Section")
+                        .IsUnique();
+
+                    b.ToTable("SectionVisibilities");
                 });
 
             modelBuilder.Entity("VictoryCenter.DAL.Entities.StorageOperation", b =>

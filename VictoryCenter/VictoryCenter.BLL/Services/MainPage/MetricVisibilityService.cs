@@ -1,3 +1,4 @@
+using System.Data;
 using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Interfaces.MainPage;
 using VictoryCenter.DAL.Entities;
@@ -17,7 +18,8 @@ public class MetricVisibilityService : IMetricVisibilityService
 
     public async Task ToggleMetricVisibilityAsync(long id, bool isHidden)
     {
-        using var transaction = _repositoryWrapper.BeginTransaction();
+        await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+            IsolationLevel.Serializable, CancellationToken.None);
 
         var metricRepository = _repositoryWrapper.GetRepository<Metric>();
 
@@ -57,6 +59,6 @@ public class MetricVisibilityService : IMetricVisibilityService
             throw new InvalidOperationException(ErrorMessagesConstants.FailedToUpdateEntity(typeof(Metric)));
         }
 
-        transaction.Complete();
+        await transaction.CommitAsync(CancellationToken.None);
     }
 }

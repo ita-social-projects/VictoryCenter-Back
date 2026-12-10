@@ -1,7 +1,8 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyLandingPageParticipantsSection.Update;
 using VictoryCenter.BLL.Constants;
@@ -26,6 +27,7 @@ public class UpdateHippotherapyLandingPageParticipantsSectionLocalizationTests
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<ILocalizationService<HippotherapyLandingPageParticipantsSectionEntity, HippotherapyLandingPageParticipantsSectionLocalization>> _mockLocalizationService;
     private readonly Mock<ILocalizationService<HippotherapyLandingPageParticipantCard, HippotherapyLandingPageParticipantCardLocalization>> _mockCardLocalizationService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<UpdateHippotherapyLandingPageParticipantsSectionLocalizationCommand> _validator;
     private readonly UpdateHippotherapyLandingPageParticipantsSectionLocalizationHandler _handler;
 
@@ -85,8 +87,8 @@ public class UpdateHippotherapyLandingPageParticipantsSectionLocalizationTests
         _handler = new UpdateHippotherapyLandingPageParticipantsSectionLocalizationHandler(
             _mockMapper.Object, _mockLocalizationService.Object, _validator, _mockRepositoryWrapper.Object, cardsUpdater);
 
-        _mockRepositoryWrapper.Setup(r => r.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
         _mockRepositoryWrapper
             .Setup(r => r.HippotherapyLandingPageParticipantsSectionsRepository.GetFirstOrDefaultAsync(
                 It.IsAny<QueryOptions<HippotherapyLandingPageParticipantsSectionEntity>>()))
@@ -106,11 +108,14 @@ public class UpdateHippotherapyLandingPageParticipantsSectionLocalizationTests
         Assert.Equal(_entityId, result.Value.EntityId);
         Assert.Equal(new[] { 10L, 11L }, result.Value.Cards.Select(c => c.CardId));
         Assert.All(result.Value.Cards, c => Assert.Equal(TranslationStatus.Relevant, c.TranslationStatus));
+
         _mockCardLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(
                 It.Is<IEnumerable<HippotherapyLandingPageParticipantCardLocalization>>(l => l.Count() == 2 && l.All(x => x.LanguageId == _languageId)),
                 true),
             Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -122,12 +127,15 @@ public class UpdateHippotherapyLandingPageParticipantsSectionLocalizationTests
         var result = await _handler.Handle(command, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
+
         _mockCardLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.IsAny<IEnumerable<HippotherapyLandingPageParticipantCardLocalization>>(), false),
             Times.Once);
         _mockCardLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.IsAny<IEnumerable<HippotherapyLandingPageParticipantCardLocalization>>(), true),
             Times.Never);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

@@ -102,4 +102,30 @@ public class HtmlContentHelperTests
         // Assert
         Assert.Equal(expected, result);
     }
+
+    [Fact]
+    public void StripHtmlTags_TextWithLink_ShouldCountOnlyLinkText()
+    {
+        // Arrange
+        var input = $"<p>Visit <a href=\"https://example.com/{new string('x', 500)}\" target=\"_blank\" rel=\"noopener noreferrer\">example</a> today</p>";
+
+        // Act
+        var result = HtmlContentHelper.StripHtmlTags(input);
+
+        // Assert
+        Assert.Equal("Visit example today", result);
+    }
+
+    [Fact]
+    public void NormalizeHtmlContent_TextWithLink_ShouldKeepLinkAttributes()
+    {
+        // Arrange
+        const string link = "<a href=\"https://example.com?a=1&amp;b=2\" target=\"_blank\" rel=\"noopener noreferrer\">example</a>";
+
+        // Act
+        var result = HtmlContentHelper.NormalizeHtmlContent($"<p>   Visit {link}   </p>");
+
+        // Assert
+        Assert.Equal($"<p>Visit {link}</p>", result);
+    }
 }

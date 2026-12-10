@@ -1,6 +1,7 @@
-using System.Transactions;
+using System.Data;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.PdfReports.Delete;
 using VictoryCenter.BLL.Constants;
@@ -18,6 +19,7 @@ public class DeletePdfReportHandlerTests
     private readonly Mock<IRepositoryWrapper> _mockRepo;
     private readonly Mock<IReorderService> _mockReorderService;
     private readonly Mock<IHubContext<PdfReportsHub>> _mockHubContext;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly PdfReport _existingReport;
 
     public DeletePdfReportHandlerTests()
@@ -36,10 +38,8 @@ public class DeletePdfReportHandlerTests
             CreatedAt = DateTimeOffset.UtcNow
         };
 
-        _mockRepo.Setup(r => r.BeginTransaction())
-                 .Returns(() => new TransactionScope(
-                     TransactionScopeOption.Suppress,
-                     TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepo.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+                 .ReturnsAsync(_transactionMock.Object);
     }
 
     [Fact]
@@ -69,10 +69,14 @@ public class DeletePdfReportHandlerTests
 
         // Assert
         Assert.True(result.IsSuccess);
+
         _mockRepo.Verify(r => r.PdfReportRepository.Delete(_existingReport), Times.Once);
+
         _mockReorderService.Verify(
             r => r.RenumberPriorityAsync<PdfReport>(
             It.IsAny<System.Linq.Expressions.Expression<Func<PdfReport, bool>>>()), Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

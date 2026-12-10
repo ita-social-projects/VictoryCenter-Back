@@ -1,4 +1,3 @@
-using System.Transactions;
 using Microsoft.EntityFrameworkCore.Storage;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Repositories.Interfaces.BackupReportFundsExpenditures;
@@ -55,6 +54,7 @@ using VictoryCenter.DAL.Repositories.Interfaces.ReportProgramExpendituresRecords
 using VictoryCenter.DAL.Repositories.Interfaces.TeamCategories;
 using VictoryCenter.DAL.Repositories.Interfaces.TeamMembers;
 using VictoryCenter.DAL.Repositories.Interfaces.VideoReviews;
+using VictoryCenter.DAL.Repositories.Interfaces.SectionVisibilities;
 using VictoryCenter.DAL.Repositories.Interfaces.VisitorPages;
 using VictoryCenter.DAL.Repositories.Interfaces.WhoWeAreContents;
 using VictoryCenter.DAL.Repositories.Interfaces.WhoWeAreSections;
@@ -166,6 +166,7 @@ public interface IRepositoryWrapper
     IEventNewsCategoryLocalizationsRepository EventNewsCategoryLocalizationsRepository { get; }
     IEventsIntroSectionsRepository EventsIntroSectionsRepository { get; }
     IEventsIntroSectionLocalizationsRepository EventsIntroSectionLocalizationsRepository { get; }
+    ISectionVisibilitiesRepository SectionVisibilitiesRepository { get; }
     IFeedbackReviewsRepository FeedbackReviewsRepository { get; }
     IFeedbackReviewLocalizationsRepository FeedbackReviewLocalizationsRepository { get; }
 
@@ -211,10 +212,6 @@ public interface IRepositoryWrapper
 
     Task ReloadAsync<TEntity>(TEntity entity, CancellationToken cancellationToken = default)
         where TEntity : class;
-
-    /// <summary>Legacy ambient-scope transaction. Prefer <see cref="BeginTransactionAsync(CancellationToken)"/> for new code.</summary>
-    /// <returns>A <see cref="TransactionScope"/> with async flow enabled.</returns>
-    TransactionScope BeginTransaction();
 
     /// <summary>Begins an explicit EF Core database transaction on the single underlying connection, avoiding MSDTC escalation.</summary>
     /// <param name="cancellationToken">Cancellation token.</param>

@@ -1,19 +1,19 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.DTOs.Admin.HistorySection;
 using VictoryCenter.BLL.Errors;
 using VictoryCenter.BLL.Helpers;
 using VictoryCenter.DAL.Entities;
-using VictoryCenter.DAL.Repositories.Interfaces.Base;
-
-using VictoryCenter.DAL.Repositories.Options;
 using VictoryCenter.DAL.Entities.HistoryContents;
 using VictoryCenter.DAL.Entities.Localization;
 using VictoryCenter.DAL.Enums;
-using Microsoft.EntityFrameworkCore;
+using VictoryCenter.DAL.Repositories.Interfaces.Base;
+using VictoryCenter.DAL.Repositories.Options;
 
 namespace VictoryCenter.BLL.Commands.Admin.History.Update;
 
@@ -96,7 +96,8 @@ public class UpdateHistorySectionsHandler : IRequestHandler<UpdateHistorySection
 
             var now = DateTimeOffset.UtcNow;
 
-            using var transaction = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             var finalSections = await ReplaceSections(
                 existingSections,
@@ -110,7 +111,7 @@ public class UpdateHistorySectionsHandler : IRequestHandler<UpdateHistorySection
                     ErrorMessagesConstants.FailedToUpdateEntity(typeof(HistorySection)));
             }
 
-            transaction.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             return Result.Ok(_mapper.Map<List<HistorySectionDto>>(finalSections));
         }

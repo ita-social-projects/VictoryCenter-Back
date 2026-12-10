@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -55,7 +56,8 @@ public class UpdateHippotherapyLandingPageEthicsSectionLocalizationHandler
                     NotFoundErrors.NotFound(request.EntityId, typeof(HippotherapyLandingPageEthicsSectionEntity)));
             }
 
-            using var transaction = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             var entity = _mapper.Map<HippotherapyLandingPageEthicsSectionLocalization>(dto);
             entity.EntityId = request.EntityId;
@@ -68,7 +70,7 @@ public class UpdateHippotherapyLandingPageEthicsSectionLocalizationHandler
                 return Result.Fail<HippotherapyLandingPageEthicsSectionLocalizationDto>(principlesResult.Errors);
             }
 
-            transaction.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             var responseDto = _mapper.Map<HippotherapyLandingPageEthicsSectionLocalizationDto>(result);
             responseDto.Principles = principlesResult.Value;

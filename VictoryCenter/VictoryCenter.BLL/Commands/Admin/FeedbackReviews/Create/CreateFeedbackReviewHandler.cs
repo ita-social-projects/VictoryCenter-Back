@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using MediatR;
@@ -43,7 +44,8 @@ public class CreateFeedbackReviewHandler : IRequestHandler<CreateFeedbackReviewC
         feedbackReview.CreatedAt = _timeProvider.GetUtcNow();
         try
         {
-            using var transactionScope = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             feedbackReview.Priority = await _reorderService.GetNextDisplayOrderAsync<FeedbackReview>();
 
@@ -51,7 +53,7 @@ public class CreateFeedbackReviewHandler : IRequestHandler<CreateFeedbackReviewC
 
             if (await _repositoryWrapper.SaveChangesAsync() > 0)
             {
-                transactionScope.Complete();
+                await transaction.CommitAsync(cancellationToken);
 
                 return Result.Ok(_mapper.Map<FeedbackReviewDto>(feedbackReview));
             }

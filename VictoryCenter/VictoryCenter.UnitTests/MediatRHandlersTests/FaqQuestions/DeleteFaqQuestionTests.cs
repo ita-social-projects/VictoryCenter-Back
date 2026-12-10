@@ -1,6 +1,7 @@
+using System.Data;
 using System.Linq.Expressions;
-using System.Transactions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.FaqQuestions.Delete;
 using VictoryCenter.BLL.Constants;
@@ -16,6 +17,7 @@ public class DeleteFaqQuestionTests
 {
     private readonly Mock<IRepositoryWrapper> _mockRepoWrapper;
     private readonly Mock<IReorderService> _mockReorderService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
 
     private readonly FaqQuestion _existingFaqQuestion = new()
     {
@@ -71,6 +73,8 @@ public class DeleteFaqQuestionTests
             service => service.RenumberPriorityAsync(
                 It.IsAny<Expression<Func<FaqPlacement, bool>>>()),
             Times.Exactly(2));
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -100,8 +104,8 @@ public class DeleteFaqQuestionTests
                 It.IsAny<IEnumerable<FaqPlacement>>()));
 
         _mockRepoWrapper.Setup(repoWrapper => repoWrapper.SaveChangesAsync()).ThrowsAsync(new DbUpdateException());
-        _mockRepoWrapper.Setup(repoWrapper => repoWrapper.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepoWrapper.Setup(repoWrapper => repoWrapper.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         SetupReorderService();
 
@@ -131,8 +135,8 @@ public class DeleteFaqQuestionTests
 
         _mockRepoWrapper.Setup(repoWrapper => repoWrapper.SaveChangesAsync()).ReturnsAsync(saveResult);
 
-        _mockRepoWrapper.Setup(repoWrapper => repoWrapper.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepoWrapper.Setup(repoWrapper => repoWrapper.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         _mockRepoWrapper.Setup(repoWrapper =>
             repoWrapper.FaqPlacementsRepository.DeleteRange(It.IsAny<IEnumerable<FaqPlacement>>()));

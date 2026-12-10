@@ -1,7 +1,8 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyLandingPageAdvantagesSection.Create;
 using VictoryCenter.BLL.Constants;
@@ -26,6 +27,7 @@ public class CreateHippotherapyLandingPageAdvantagesSectionLocalizationTests
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<ILocalizationService<HippotherapyLandingPageAdvantagesSectionEntity, HippotherapyLandingPageAdvantagesSectionLocalization>> _mockLocalizationService;
     private readonly Mock<ILocalizationService<HippotherapyLandingPageAdvantageCard, HippotherapyLandingPageAdvantageCardLocalization>> _mockCardLocalizationService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<CreateHippotherapyLandingPageAdvantagesSectionLocalizationCommand> _validator;
     private readonly CreateHippotherapyLandingPageAdvantagesSectionLocalizationHandler _handler;
 
@@ -84,8 +86,8 @@ public class CreateHippotherapyLandingPageAdvantagesSectionLocalizationTests
         _handler = new CreateHippotherapyLandingPageAdvantagesSectionLocalizationHandler(
             _mockMapper.Object, _mockLocalizationService.Object, _validator, _mockRepositoryWrapper.Object, cardsUpdater);
 
-        _mockRepositoryWrapper.Setup(r => r.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
         _mockRepositoryWrapper
             .Setup(r => r.HippotherapyLandingPageAdvantagesSectionsRepository.GetFirstOrDefaultAsync(
                 It.IsAny<QueryOptions<HippotherapyLandingPageAdvantagesSectionEntity>>()))
@@ -105,11 +107,14 @@ public class CreateHippotherapyLandingPageAdvantagesSectionLocalizationTests
         Assert.Equal(_responseDto.Title, result.Value.Title);
         Assert.Equal(_responseDto.EntityId, result.Value.EntityId);
         Assert.Equal(new[] { 10L, 11L }, result.Value.Cards.Select(c => c.CardId));
+
         _mockCardLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(
                 It.Is<IEnumerable<HippotherapyLandingPageAdvantageCardLocalization>>(l => l.Count() == 2 && l.All(x => x.LanguageId == 2)),
                 false),
             Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -122,12 +127,15 @@ public class CreateHippotherapyLandingPageAdvantagesSectionLocalizationTests
             CancellationToken.None);
 
         Assert.True(result.IsSuccess);
+
         _mockCardLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.IsAny<IEnumerable<HippotherapyLandingPageAdvantageCardLocalization>>(), true),
             Times.Once);
         _mockCardLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.IsAny<IEnumerable<HippotherapyLandingPageAdvantageCardLocalization>>(), false),
             Times.Never);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -149,9 +157,12 @@ public class CreateHippotherapyLandingPageAdvantagesSectionLocalizationTests
 
         Assert.True(result.IsSuccess);
         Assert.Empty(result.Value.Cards);
+
         _mockCardLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.IsAny<IEnumerable<HippotherapyLandingPageAdvantageCardLocalization>>(), It.IsAny<bool>()),
             Times.Never);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

@@ -1,4 +1,3 @@
-using System.Transactions;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -72,9 +71,6 @@ public class CreateImageHandlerTests
         _mockRepositoryWrapper.Setup(x => x.SaveChangesAsync())
             .ReturnsAsync(1);
 
-        _mockRepositoryWrapper.Setup(repositoryWrapper => repositoryWrapper.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
-
         _mockMapper.Setup(x => x.Map<ImageDto>(It.IsAny<Image>()))
             .Returns(_testImageDto);
 
@@ -141,7 +137,6 @@ public class CreateImageHandlerTests
         Assert.Contains(
             ErrorMessagesConstants.PropertyIsRequired(nameof(CreateImageCommand.CreateImageDto)),
             result.Errors.Select(error => error.Message));
-        _mockRepositoryWrapper.Verify(repositoryWrapper => repositoryWrapper.BeginTransaction(), Times.Never);
         _mockBlobService.Verify(
             blobService => blobService.SaveFileInStorageAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()),
             Times.Never);

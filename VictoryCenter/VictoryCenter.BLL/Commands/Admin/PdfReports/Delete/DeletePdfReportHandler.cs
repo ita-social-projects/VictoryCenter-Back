@@ -1,3 +1,4 @@
+using System.Data;
 using FluentResults;
 using MediatR;
 using Microsoft.AspNetCore.SignalR;
@@ -47,13 +48,14 @@ public class DeletePdfReportHandler : IRequestHandler<DeletePdfReportCommand, Re
 
         try
         {
-            using var transaction = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             _repositoryWrapper.PdfReportRepository.Delete(pdfReport);
             await _repositoryWrapper.SaveChangesAsync();
             await _reorderService.RenumberPriorityAsync<PdfReport>(
                 p => p.LanguageId == pdfReport.LanguageId);
-            transaction.Complete();
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException)
         {

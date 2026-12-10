@@ -1,7 +1,8 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Localization.WhoWeAreContents.Update;
 using VictoryCenter.BLL.Constants;
@@ -29,6 +30,7 @@ public class UpdateWhoWeAreContentLocalizationTests
     private readonly Mock<IWhoWeAreContentsRepository> _mockContentsRepository;
     private readonly Mock<IWhoWeAreSectionsRepository> _mockSectionsRepository;
     private readonly Mock<IRepositoryBase<WhoWeAreContentLocalization>> _mockGenericLocalizationRepository;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<UpdateWhoWeAreContentLocalizationCommand> _validator;
 
     private readonly WhoWeAreSection _testSection = new()
@@ -108,6 +110,7 @@ public class UpdateWhoWeAreContentLocalizationTests
         _mockLocalizationService.Verify(
             s => s.TrackEntityLocalizationAsync(It.Is<IEnumerable<WhoWeAreContentLocalization>>(l => l.Count() == 1), true),
             Times.Once);
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -389,8 +392,8 @@ public class UpdateWhoWeAreContentLocalizationTests
             .ReturnsAsync(contentsToReturn ?? new List<WhoWeAreContent>());
 
         _mockRepositoryWrapper
-            .Setup(r => r.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+            .Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
     }
 
     private static WhoWeAreContent CreateContentByType(ContentType contentType, long id, long sectionId) =>

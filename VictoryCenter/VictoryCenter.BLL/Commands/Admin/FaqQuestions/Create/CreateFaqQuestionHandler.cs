@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -39,7 +40,8 @@ public class CreateFaqQuestionHandler : IRequestHandler<CreateFaqQuestionCommand
         {
             await _validator.ValidateAndThrowAsync(request, cancellationToken);
 
-            using var scope = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             var allPages = await _repositoryWrapper.VisitorPagesRepository.GetAllAsync();
             FaqQuestion entity = _mapper.Map<FaqQuestion>(request.CreateFaqQuestionDto);
@@ -67,7 +69,7 @@ public class CreateFaqQuestionHandler : IRequestHandler<CreateFaqQuestionCommand
 
             if (await _repositoryWrapper.SaveChangesAsync() > 0)
             {
-                scope.Complete();
+                await transaction.CommitAsync(cancellationToken);
                 FaqQuestionDto createdEntity = _mapper.Map<FaqQuestionDto>(entity);
                 return Result.Ok(createdEntity);
             }

@@ -1,6 +1,7 @@
+using System.Data;
 using System.Linq.Expressions;
-using System.Transactions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Localization.HippotherapyLandingPageScientificReferencesSection.Delete;
 using VictoryCenter.BLL.Constants;
@@ -18,6 +19,7 @@ public class DeleteHippotherapyLandingPageScientificReferencesSectionLocalizatio
 {
     private readonly Mock<ILocalizationService<HippotherapyLandingPageScientificReferencesSectionEntity, HippotherapyLandingPageScientificReferencesSectionLocalization>> _mockLocalizationService;
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly DeleteHippotherapyLandingPageScientificReferencesSectionLocalizationHandler _handler;
 
     private readonly long _entityId = 1;
@@ -31,8 +33,8 @@ public class DeleteHippotherapyLandingPageScientificReferencesSectionLocalizatio
         _handler = new DeleteHippotherapyLandingPageScientificReferencesSectionLocalizationHandler(
             _mockLocalizationService.Object, _mockRepositoryWrapper.Object);
 
-        _mockRepositoryWrapper.Setup(r => r.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
         SetupReferences([]);
     }
 
@@ -53,6 +55,7 @@ public class DeleteHippotherapyLandingPageScientificReferencesSectionLocalizatio
             r => r.HippotherapyLandingPageScientificReferenceLocalizationsRepository.BulkDeleteAsync(
                 It.IsAny<Expression<Func<HippotherapyLandingPageScientificReferenceLocalization, bool>>>()),
             Times.Never);
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -83,6 +86,8 @@ public class DeleteHippotherapyLandingPageScientificReferencesSectionLocalizatio
         Assert.True(filter(new HippotherapyLandingPageScientificReferenceLocalization { EntityId = 10, LanguageId = _languageId }));
         Assert.False(filter(new HippotherapyLandingPageScientificReferenceLocalization { EntityId = 10, LanguageId = _languageId + 1 }));
         Assert.False(filter(new HippotherapyLandingPageScientificReferenceLocalization { EntityId = 99, LanguageId = _languageId }));
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

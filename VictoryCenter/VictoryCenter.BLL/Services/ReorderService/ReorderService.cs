@@ -1,3 +1,4 @@
+using System.Data;
 using System.Linq.Expressions;
 using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Exceptions.ReorderExceptions;
@@ -62,7 +63,8 @@ public class ReorderService : IReorderService
         var repository = _repositoryWrapper.GetRepository<TEntity>();
         var idSelectorCompiled = idSelector.Compile();
 
-        using var transactionScope = _repositoryWrapper.BeginTransaction();
+        await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+            IsolationLevel.Serializable, CancellationToken.None);
 
         var entities = (await repository.GetAllAsync(new QueryOptions<TEntity>
         {
@@ -108,7 +110,7 @@ public class ReorderService : IReorderService
         }
 
         await _repositoryWrapper.SaveChangesAsync();
-        transactionScope.Complete();
+        await transaction.CommitAsync(CancellationToken.None);
     }
 
     /// <summary>

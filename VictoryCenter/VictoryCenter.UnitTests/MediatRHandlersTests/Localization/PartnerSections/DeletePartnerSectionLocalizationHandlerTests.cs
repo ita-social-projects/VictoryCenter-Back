@@ -1,6 +1,7 @@
+using System.Data;
 using System.Linq.Expressions;
-using System.Transactions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Localization.PartnerSections.Delete;
 using VictoryCenter.BLL.Constants;
@@ -16,6 +17,7 @@ public class DeletePartnerSectionLocalizationHandlerTests
 {
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<ILocalizationService<PartnerSection, PartnerSectionLocalization>> _mockSectionLocalizationService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly DeletePartnerSectionLocalizationHandler _handler;
 
     private readonly long _entityId = 1;
@@ -27,8 +29,8 @@ public class DeletePartnerSectionLocalizationHandlerTests
         _mockSectionLocalizationService = new Mock<ILocalizationService<PartnerSection, PartnerSectionLocalization>>();
         _handler = new DeletePartnerSectionLocalizationHandler(_mockRepositoryWrapper.Object, _mockSectionLocalizationService.Object);
 
-        _mockRepositoryWrapper.Setup(r => r.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepositoryWrapper.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
     }
 
     [Fact]
@@ -60,6 +62,8 @@ public class DeletePartnerSectionLocalizationHandlerTests
         Assert.False(predicateFunc(new PartnerLocalization { EntityId = 10, LanguageId = _languageId + 1 }));
 
         Assert.False(predicateFunc(new PartnerLocalization { EntityId = 999, LanguageId = _languageId }));
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -75,6 +79,7 @@ public class DeletePartnerSectionLocalizationHandlerTests
 
         Assert.True(result.IsSuccess);
         _mockRepositoryWrapper.Verify(r => r.PartnerLocalizationsRepository.BulkDeleteAsync(It.IsAny<Expression<Func<PartnerLocalization, bool>>>()), Times.Never);
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

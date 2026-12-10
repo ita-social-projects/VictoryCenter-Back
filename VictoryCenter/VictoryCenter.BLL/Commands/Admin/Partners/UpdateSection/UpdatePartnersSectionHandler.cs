@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -77,7 +78,8 @@ public class UpdatePartnersSectionHandler : IRequestHandler<UpdatePartnersSectio
             }
 
             // Step 5: Perform updates within a transaction
-            using (var scope = _repositoryWrapper.BeginTransaction())
+            await using (var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken))
             {
                 SetSectionTranslationsToOutdated(request.UpdateDto, section);
 
@@ -94,7 +96,7 @@ public class UpdatePartnersSectionHandler : IRequestHandler<UpdatePartnersSectio
                 await _reorderService.RenumberPriorityAsync<Partner>(
                     groupSelector: p => p.PartnersSectionId == section.Id);
 
-                scope.Complete();
+                await transaction.CommitAsync(cancellationToken);
             }
 
             var updatedSection = await _repositoryWrapper.PartnerSectionsRepository.GetFirstOrDefaultAsync(new()

@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -38,7 +39,8 @@ public class UpdateWhoWeAreContentLocalizationHandler : IRequestHandler<UpdateWh
     {
         try
         {
-            using var transaction = _repository.BeginTransaction();
+            await using var transaction = await _repository.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             await _validator.ValidateAndThrowAsync(request, cancellationToken);
             var sanitizedDtosResult = await WhoWeAreContentLocalizationHandlerHelper.ValidateAndSanitizeAsync(
@@ -75,7 +77,7 @@ public class UpdateWhoWeAreContentLocalizationHandler : IRequestHandler<UpdateWh
 
             var response = _mapper.Map<List<WhoWeAreContentLocalizationDto>>(updatedLocalizations);
 
-            transaction.Complete();
+            await transaction.CommitAsync(cancellationToken);
             return Result.Ok(response);
         }
         catch (KeyNotFoundException knfex)

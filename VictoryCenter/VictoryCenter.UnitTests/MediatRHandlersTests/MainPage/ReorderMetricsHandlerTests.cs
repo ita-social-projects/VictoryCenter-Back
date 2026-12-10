@@ -1,5 +1,6 @@
-using System.Transactions;
+using System.Data;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.ImpactStatistics.ReorderMetrics;
 using VictoryCenter.BLL.Constants;
@@ -16,6 +17,7 @@ public class ReorderMetricsHandlerTests
 {
     private readonly Mock<IRepositoryWrapper> _repositoryWrapperMock;
     private readonly Mock<IMetricRepository> _metricRepositoryMock;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<ReorderMetricsCommand> _validator;
 
     public ReorderMetricsHandlerTests()
@@ -29,8 +31,8 @@ public class ReorderMetricsHandlerTests
             .Returns(_metricRepositoryMock.Object);
 
         _repositoryWrapperMock
-            .Setup(x => x.BeginTransaction())
-            .Returns(() => new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+            .Setup(x => x.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
     }
 
     [Theory]
@@ -68,6 +70,8 @@ public class ReorderMetricsHandlerTests
         Assert.True(result.IsSuccess);
 
         Assert.Equal(orderedIds, metrics.OrderBy(m => m.Priority).Select(m => m.Id));
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -116,6 +120,8 @@ public class ReorderMetricsHandlerTests
         Assert.True(result.IsSuccess);
         Assert.Equal([4L, 2L, 1L, 3L], metrics.OrderBy(m => m.Priority).Select(m => m.Id));
         Assert.Equal([0L, 1L, 2L, 3L], metrics.OrderBy(m => m.Priority).Select(m => m.Priority));
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

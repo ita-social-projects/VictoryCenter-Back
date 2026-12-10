@@ -1,3 +1,4 @@
+using System.Data;
 using AutoMapper;
 using FluentResults;
 using FluentValidation;
@@ -36,7 +37,8 @@ public class CreateMainPageHandler : IRequestHandler<CreateMainPageCommand, Resu
         {
             await _validator.ValidateAndThrowAsync(request, cancellationToken);
 
-            using var transaction = _repositoryWrapper.BeginTransaction();
+            await using var transaction = await _repositoryWrapper.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
 
             var entityIsExists = (await _repositoryWrapper.MainPageRepository
                 .CountAsync()) > 0;
@@ -123,7 +125,7 @@ public class CreateMainPageHandler : IRequestHandler<CreateMainPageCommand, Resu
 
             var resultDto = _mapper.Map<MainPageEntity, MainPageDto>(resultEntity);
 
-            transaction.Complete();
+            await transaction.CommitAsync(cancellationToken);
 
             return Result.Ok(resultDto);
         }

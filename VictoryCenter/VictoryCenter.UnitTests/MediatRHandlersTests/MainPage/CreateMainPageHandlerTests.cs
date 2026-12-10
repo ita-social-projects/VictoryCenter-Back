@@ -1,8 +1,9 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.MainPage.Create;
 using VictoryCenter.BLL.Constants;
@@ -32,6 +33,7 @@ public class CreateMainPageHandlerTests
     private readonly Mock<IImageRepository> _imageRepositoryMock = new();
     private readonly Mock<IMapper> _mapperMock = new();
     private readonly Mock<IValidator<CreateMainPageCommand>> _validatorMock = new();
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
 
     public CreateMainPageHandlerTests()
     {
@@ -44,8 +46,8 @@ public class CreateMainPageHandlerTests
             .Returns(_imageRepositoryMock.Object);
 
         _repositoryWrapperMock
-            .Setup(x => x.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+            .Setup(x => x.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
     }
 
     [Fact]
@@ -96,11 +98,16 @@ public class CreateMainPageHandlerTests
         Assert.Equal(resultDto.Id, result.Value.Id);
 
         _mainPageRepositoryMock.Verify(x => x.CreateAsync(createdEntity), Times.Once);
+
         _repositoryWrapperMock.Verify(x => x.SaveChangesAsync(), Times.Once);
+
         _imageRepositoryMock.Verify(x => x.GetAllAsync(It.IsAny<QueryOptions<Image>?>()), Times.Once);
+
         _validatorMock.Verify(
             x => x.ValidateAsync(It.IsAny<ValidationContext<CreateMainPageCommand>>(), It.IsAny<CancellationToken>()),
             Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -119,7 +126,7 @@ public class CreateMainPageHandlerTests
         Assert.False(result.IsSuccess);
         Assert.Equal("Validation failed", result.Errors[0].Message);
 
-        _repositoryWrapperMock.Verify(x => x.BeginTransaction(), Times.Never);
+        _repositoryWrapperMock.Verify(x => x.BeginTransactionAsync(It.IsAny<IsolationLevel>(), It.IsAny<CancellationToken>()), Times.Never);
         _mainPageRepositoryMock.Verify(x => x.CreateAsync(It.IsAny<DAL.Entities.MainPage>()), Times.Never);
     }
 
@@ -331,8 +338,12 @@ public class CreateMainPageHandlerTests
 
         // Assert
         Assert.True(result.IsSuccess);
+
         _repositoryWrapperMock.Verify(x => x.SaveChangesAsync(), Times.Once);
+
         _imageRepositoryMock.Verify(x => x.GetAllAsync(It.IsAny<QueryOptions<Image>?>()), Times.Never);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -429,10 +440,12 @@ public class CreateMainPageHandlerTests
 
         // Assert
         Assert.True(result.IsSuccess);
+
         impactStatLocRepoMock.Verify(
             x => x.CreateAsync(It.Is<ImpactStatisticsLocalization>(
                 l => l.EntityId == 13 && l.LanguageId == 1 && l.Title == "Вплив")),
             Times.Once);
+
         metricLocRepoMock.Verify(
             x => x.CreateAsync(It.Is<MetricLocalization>(
                 l => l.EntityId == 14 && l.LanguageId == 1 && l.Name == "Партнери")),
@@ -449,7 +462,10 @@ public class CreateMainPageHandlerTests
             x => x.CreateAsync(It.Is<MetricLocalization>(
                 l => l.EntityId == 17 && l.LanguageId == 1 && l.Name == "Терапія")),
             Times.Once);
+
         _repositoryWrapperMock.Verify(x => x.SaveChangesAsync(), Times.Exactly(2));
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     private CreateMainPageHandler CreateHandler() => new(

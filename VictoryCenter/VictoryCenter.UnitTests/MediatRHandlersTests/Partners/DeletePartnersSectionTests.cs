@@ -1,6 +1,7 @@
+using System.Data;
 using System.Linq.Expressions;
-using System.Transactions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.Partners.Delete;
 using VictoryCenter.BLL.Constants;
@@ -15,6 +16,7 @@ public class DeletePartnersSectionTests
 {
     private readonly Mock<IRepositoryWrapper> _mockRepoWrapper;
     private readonly Mock<IReorderService> _mockReorderService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
 
     // Sample data for an existing section
     private readonly PartnerSection _existingSectionEntity = new()
@@ -74,7 +76,10 @@ public class DeletePartnersSectionTests
         // Verify that the correct methods were called
         _mockRepoWrapper.Verify(r => r.PartnerSectionsRepository.Delete(_existingSectionEntity), Times.Once);
         _mockRepoWrapper.Verify(r => r.SaveChangesAsync(), Times.Exactly(1));
+
         _mockReorderService.Verify(s => s.RenumberPriorityAsync<PartnerSection>(It.IsAny<Expression<Func<PartnerSection, bool>>>()), Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -116,8 +121,8 @@ public class DeletePartnersSectionTests
         _mockRepoWrapper.Setup(repoWrapper => repoWrapper.SaveChangesAsync())
             .ReturnsAsync(1);
 
-        _mockRepoWrapper.Setup(repoWrapper => repoWrapper.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepoWrapper.Setup(repoWrapper => repoWrapper.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         _mockRepoWrapper.Setup(repoWrapper =>
             repoWrapper.PartnerSectionsRepository.Delete(It.IsAny<PartnerSection>()));

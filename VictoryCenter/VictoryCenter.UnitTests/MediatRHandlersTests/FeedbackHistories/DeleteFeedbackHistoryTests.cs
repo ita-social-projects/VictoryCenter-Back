@@ -1,13 +1,14 @@
-using System.Transactions;
+using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.FeedbackHistories.Delete;
 using VictoryCenter.BLL.Constants;
+using VictoryCenter.BLL.Interfaces.ReorderService;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
-using VictoryCenter.BLL.Interfaces.ReorderService;
 
 namespace VictoryCenter.UnitTests.MediatRHandlersTests.FeedbackHistories;
 
@@ -15,6 +16,7 @@ public class DeleteFeedbackHistoryTests
 {
     private readonly Mock<IRepositoryWrapper> _mockRepoWrapper;
     private readonly Mock<IReorderService> _mockReorderService;
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
 
     private readonly FeedbackHistory _existingFeedbackHistory = new()
     {
@@ -65,6 +67,8 @@ public class DeleteFeedbackHistoryTests
 
         _mockRepoWrapper.Verify(r => r.FeedbackHistoriesRepository.Delete(It.IsAny<FeedbackHistory>()), Times.Once);
         _mockRepoWrapper.Verify(r => r.SaveChangesAsync(), Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -106,6 +110,7 @@ public class DeleteFeedbackHistoryTests
 
         _mockRepoWrapper.Setup(r => r.SaveChangesAsync()).ReturnsAsync(saveResult);
         _mockRepoWrapper.Setup(r => r.FeedbackHistoriesRepository.Delete(It.IsAny<FeedbackHistory>()));
-        _mockRepoWrapper.Setup(r => r.BeginTransaction()).Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+        _mockRepoWrapper.Setup(r => r.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
     }
 }

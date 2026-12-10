@@ -1,7 +1,8 @@
-using System.Transactions;
+using System.Data;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using VictoryCenter.BLL.Commands.Admin.CompanyProfile.Update;
 using VictoryCenter.BLL.Constants;
@@ -28,6 +29,7 @@ public class UpdateCompanyProfileHandlerTests
     private readonly Mock<ICompanyProfileRepository> _companyProfileRepositoryMock = new();
     private readonly Mock<ILocalizationService<CompanyProfileContact, CompanyProfileContactLocalization>> _localizationContactServiceMock = new();
     private readonly Mock<ILocalizationService<CompanyProfileRequisite, CompanyProfileRequisiteLocalization>> _localizationRequisiteServiceMock = new();
+    private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly IValidator<UpdateCompanyProfileCommand> _validator = new UpdateCompanyProfileCommandValidator();
 
     private readonly CompanyProfileDto _dto = new()
@@ -44,8 +46,8 @@ public class UpdateCompanyProfileHandlerTests
             .Returns(_companyProfileRepositoryMock.Object);
 
         _repositoryWrapperMock
-            .Setup(x => x.BeginTransaction())
-            .Returns(new TransactionScope(TransactionScopeAsyncFlowOption.Enabled));
+            .Setup(x => x.BeginTransactionAsync(IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_transactionMock.Object);
 
         _repositoryWrapperMock
             .Setup(x => x.SaveChangesAsync())
@@ -82,6 +84,7 @@ public class UpdateCompanyProfileHandlerTests
 
         // Assert
         Assert.True(result.IsSuccess);
+
         _mapperMock.Verify(
             x => x.Map(It.IsAny<UpdateCompanyProfileContactLocalizationDto>(), It.IsAny<CompanyProfileContactLocalization>()),
             Times.Once);
@@ -91,6 +94,8 @@ public class UpdateCompanyProfileHandlerTests
         _mapperMock.Verify(
             x => x.Map(It.IsAny<UpdateSocialLinkDto>(), It.IsAny<CompanyProfileSocialLink>()),
             Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -139,12 +144,16 @@ public class UpdateCompanyProfileHandlerTests
 
         // Assert
         Assert.True(result.IsSuccess);
+
         _localizationContactServiceMock.Verify(
             x => x.TrackEntityLocalizationForUpdateAsync(It.IsAny<CompanyProfileContactLocalization>()),
             Times.Once);
+
         _localizationRequisiteServiceMock.Verify(
             x => x.TrackEntityLocalizationForUpdateAsync(It.IsAny<CompanyProfileRequisiteLocalization>()),
             Times.Once);
+
+        _transactionMock.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -254,58 +263,58 @@ public class UpdateCompanyProfileHandlerTests
         ICollection<CompanyProfileContactLocalization> contactLocalizations,
         ICollection<CompanyProfileRequisiteLocalization> requisiteLocalizations,
         ICollection<CompanyProfileSocialLink> socialLinks) => new()
-    {
-        Id = 1,
-        Contact = new CompanyProfileContact
         {
-            Id = 10,
-            Phone = "+380501234567",
-            Address = "Kyiv, Str 1",
-            Email = "test@test.com",
-            CorrespondenceEmail = "corr@test.com",
-            Motto = "Old Motto",
-            Localizations = contactLocalizations
-        },
-        Requisite = new CompanyProfileRequisite
-        {
-            Id = 20,
-            Recipient = "Old Recipient",
-            Edrpou = "12345678",
-            Address = "Old Address",
-            Localizations = requisiteLocalizations
-        },
-        SocialLinks = socialLinks
-    };
+            Id = 1,
+            Contact = new CompanyProfileContact
+            {
+                Id = 10,
+                Phone = "+380501234567",
+                Address = "Kyiv, Str 1",
+                Email = "test@test.com",
+                CorrespondenceEmail = "corr@test.com",
+                Motto = "Old Motto",
+                Localizations = contactLocalizations
+            },
+            Requisite = new CompanyProfileRequisite
+            {
+                Id = 20,
+                Recipient = "Old Recipient",
+                Edrpou = "12345678",
+                Address = "Old Address",
+                Localizations = requisiteLocalizations
+            },
+            SocialLinks = socialLinks
+        };
 
     private static UpdateCompanyProfileDto BuildValidUpdateDto(
         long languageId = 1,
         SocialPlatform platform = SocialPlatform.Instagram) => new()
-    {
-        Contacts = new UpdateCompanyProfileContactDto
         {
-            Phone = "+380501234567",
-            Address = "Kyiv, Str 1",
-            Email = "test@test.com",
-            CorrespondenceEmail = "corr@test.com",
-            Motto = "New Motto",
-            Localizations =
+            Contacts = new UpdateCompanyProfileContactDto
+            {
+                Phone = "+380501234567",
+                Address = "Kyiv, Str 1",
+                Email = "test@test.com",
+                CorrespondenceEmail = "corr@test.com",
+                Motto = "New Motto",
+                Localizations =
             [
                 new UpdateCompanyProfileContactLocalizationDto { LanguageId = languageId, Address = "New Addr" }
             ]
-        },
-        Requisites = new UpdateCompanyProfileRequisiteDto
-        {
-            Recipient = "New Recipient",
-            Edrpou = "12345678",
-            Address = "New Address",
-            Localizations =
+            },
+            Requisites = new UpdateCompanyProfileRequisiteDto
+            {
+                Recipient = "New Recipient",
+                Edrpou = "12345678",
+                Address = "New Address",
+                Localizations =
             [
                 new UpdateCompanyProfileRequisiteLocalizationDto { LanguageId = languageId, Recipient = "New Recipient UA" }
             ]
-        },
-        SocialLinks =
+            },
+            SocialLinks =
         [
             new UpdateSocialLinkDto { SocialPlatform = platform, Url = "https://instagram.com/test" }
         ]
-    };
+        };
 }
