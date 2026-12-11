@@ -254,6 +254,10 @@ public class VictoryCenterDbContext : IdentityDbContext<AdminUser, IdentityRole<
 
     public DbSet<MediaCoverageItemLocalization> MediaCoverageItemLocalizations { get; set; }
 
+    public DbSet<ScientificPublication> ScientificPublications { get; set; }
+
+    public DbSet<ScientificPublicationLocalization> ScientificPublicationLocalizations { get; set; }
+
     public DbSet<AuditLog> AuditLogs { get; set; }
 
     public DbSet<RefreshTokenSession> RefreshTokenSessions { get; set; }
@@ -316,6 +320,15 @@ public class VictoryCenterDbContext : IdentityDbContext<AdminUser, IdentityRole<
             }
         }
 
+        foreach (var entry in ChangeTracker.Entries<ScientificPublication>().ToArray())
+        {
+            var upload = PrepareScientificPublicationChange(entry);
+            if (upload != null)
+            {
+                uploads.Add((StorageFileKind.Pdf, upload));
+            }
+        }
+
         foreach (var entry in ChangeTracker.Entries<StorageOperation>().Where(entry => entry.State == EntityState.Added
             && entry.Entity.CreatedAt == default))
         {
@@ -323,6 +336,35 @@ public class VictoryCenterDbContext : IdentityDbContext<AdminUser, IdentityRole<
         }
 
         return [.. uploads.Distinct()];
+    }
+
+    // A publication owns an optional PDF. Replacing or removing it, or deleting the publication, queues the old file
+    // for deletion; the cleanup processor skips any file that is still referenced.
+    private string? PrepareScientificPublicationChange(EntityEntry<ScientificPublication> entry)
+    {
+        if (entry.State == EntityState.Added)
+        {
+            return entry.Entity.PdfBlobName;
+        }
+
+        if (entry.State is EntityState.Unchanged or EntityState.Detached)
+        {
+            return null;
+        }
+
+        var previous = entry.OriginalValues.GetValue<string?>(nameof(ScientificPublication.PdfBlobName));
+        var current = entry.State == EntityState.Deleted ? null : entry.Entity.PdfBlobName;
+        if (previous == current)
+        {
+            return null;
+        }
+
+        if (previous != null)
+        {
+            QueueStorageDeletion(StorageFileKind.Pdf, previous);
+        }
+
+        return current;
     }
 
     private string? PrepareImageChange(EntityEntry<Image> entry)
