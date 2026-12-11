@@ -31,7 +31,8 @@ public class ScientificPublicationConfig : IEntityTypeConfiguration<ScientificPu
             .HasMaxLength(DescriptionMaxLength);
 
         entity.Property(e => e.PdfBlobName)
-            .HasMaxLength(100);
+            .HasMaxLength(100)
+            .IsConcurrencyToken();
 
         entity.Property(e => e.PdfFileName)
             .HasMaxLength(255);

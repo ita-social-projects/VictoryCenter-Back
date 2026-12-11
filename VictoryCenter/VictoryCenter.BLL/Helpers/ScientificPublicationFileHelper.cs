@@ -12,9 +12,17 @@ public static class ScientificPublicationFileHelper
         if (name.Length > maxLength)
         {
             var extension = Path.GetExtension(name);
-            var stem = Path.GetFileNameWithoutExtension(name);
-            var stemLength = maxLength - extension.Length;
-            name = string.Concat(stem.AsSpan(0, stemLength), extension);
+            if (extension.Length > ScientificPublicationConstants.PdfFileExtensionMaxLength)
+            {
+                // Overlong "extension" is not a real extension: plain truncation.
+                name = name[..maxLength];
+            }
+            else
+            {
+                var stem = Path.GetFileNameWithoutExtension(name);
+                var stemLength = maxLength - extension.Length;
+                name = string.Concat(stem.AsSpan(0, stemLength), extension);
+            }
         }
 
         return string.IsNullOrWhiteSpace(name) ? "document.pdf" : name;

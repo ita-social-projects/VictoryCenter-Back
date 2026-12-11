@@ -76,8 +76,6 @@ public class UpdateScientificPublicationHandler
             await ApplyPdfChangeAsync(dto, entity);
             entity.UpdatedAt = _timeProvider.GetUtcNow();
 
-            _repositoryWrapper.ScientificPublicationsRepository.Update(entity);
-
             if (await _repositoryWrapper.SaveChangesAsync() > 0)
             {
                 return Result.Ok(_mapper.Map<ScientificPublicationDto>(entity));

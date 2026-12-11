@@ -3791,6 +3791,7 @@ namespace VictoryCenter.DAL.Migrations
                         .HasColumnType("nvarchar(2048)");
 
                     b.Property<string>("PdfBlobName")
+                        .IsConcurrencyToken()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 

@@ -300,6 +300,16 @@ public class ScientificPublicationOtherHandlersTests
         Assert.EndsWith(".pdf", result, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void FileHelper_OverlongExtension_ShouldNotThrowAndShouldRespectMaxLength()
+    {
+        var name = "a." + new string('x', 260);
+
+        var result = ScientificPublicationFileHelper.GetDisplayFileName(name);
+
+        Assert.Equal(ScientificPublicationConstants.PdfFileNameMaxLength, result.Length);
+    }
+
     private static UpdateScientificPublicationStatusCommand StatusCommand(Status status) =>
         new(1, new UpdateScientificPublicationStatusDto { Status = status });
 

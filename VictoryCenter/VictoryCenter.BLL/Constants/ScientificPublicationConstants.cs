@@ -10,6 +10,7 @@ public static class ScientificPublicationConstants
     public static readonly int DescriptionMaxLength = ScientificPublicationConfig.DescriptionMaxLength;
     public static readonly int ExternalUrlMaxLength = ScientificPublicationConfig.ExternalUrlMaxLength;
     public static readonly int PdfFileNameMaxLength = 255;
+    public static readonly int PdfFileExtensionMaxLength = 16;
 
     public static readonly string PdfFileRouteTemplate = "/api/ScientificPublications/{0}/file";
     public static readonly string AdminPdfFileRouteTemplate = "/api/ScientificPublications/admin/{0}/file";
