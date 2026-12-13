@@ -6,11 +6,13 @@ using VictoryCenter.BLL.Commands.Admin.BlockTitles.Update;
 using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.DTOs.Admin.BlockTitles;
 using VictoryCenter.BLL.Errors;
+using VictoryCenter.DAL.Data;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Entities.Localization;
 using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
+using VictoryCenter.DAL.Repositories.Realizations.Base;
 
 namespace VictoryCenter.UnitTests.MediatRHandlersTests.BlockTitles;
 
@@ -102,16 +104,32 @@ public class UpdateBlockTitleTests
     [Fact]
     public async Task Handle_ConcurrentChange_ShouldReturnConflict()
     {
-        SetupSavedTitle();
-        _repositoryWrapperMock.Setup(wrapper => wrapper.SaveChangesAsync())
-            .ThrowsAsync(new DbUpdateConcurrencyException());
+        var options = new DbContextOptionsBuilder<VictoryCenterDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        await using var winningContext = new VictoryCenterDbContext(options);
+        await using var losingContext = new VictoryCenterDbContext(options);
+        winningContext.BlockTitles.Add(new BlockTitle
+        {
+            Key = BlockTitleConstants.PublicationsReviewsKey,
+            Title = "Old"
+        });
+        await winningContext.SaveChangesAsync();
+        await losingContext.BlockTitles.SingleAsync();
 
-        var result = await HandleAsync("New");
+        var winner = await HandleAsync("Winner", repositoryWrapper: new RepositoryWrapper(winningContext));
+        var loser = await HandleAsync("Loser", repositoryWrapper: new RepositoryWrapper(losingContext));
 
-        Assert.True(result.HasError<ConcurrencyConflictError>());
+        Assert.True(winner.IsSuccess);
+        Assert.True(loser.HasError<ConcurrencyConflictError>());
+        await using var verificationContext = new VictoryCenterDbContext(options);
+        Assert.Equal("Winner", (await verificationContext.BlockTitles.SingleAsync()).Title);
     }
 
-    private Task<Result<BlockTitleDto>> HandleAsync(string title, string? englishTitle = null)
+    private Task<Result<BlockTitleDto>> HandleAsync(
+        string title,
+        string? englishTitle = null,
+        IRepositoryWrapper? repositoryWrapper = null)
     {
         var dto = new UpdateBlockTitleDto
         {
@@ -121,7 +139,10 @@ public class UpdateBlockTitleTests
                 : [new UpdateBlockTitleLocalizationDto { LanguageId = EnglishLanguageId, Title = englishTitle }]
         };
 
-        return new UpdateBlockTitleHandler(_mapperMock.Object, _repositoryWrapperMock.Object, TimeProvider.System)
+        return new UpdateBlockTitleHandler(
+                _mapperMock.Object,
+                repositoryWrapper ?? _repositoryWrapperMock.Object,
+                TimeProvider.System)
             .Handle(
                 new UpdateBlockTitleCommand(BlockTitleConstants.PublicationsReviewsKey, dto),
                 CancellationToken.None);

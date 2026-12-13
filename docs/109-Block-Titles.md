@@ -53,8 +53,12 @@ Take `languageId` from `GET /api/LocalizationLanguage`, because it can differ be
 | `400` | A title is empty, longer than 100 characters, or contains line breaks or control characters. Also returned when `localizations` repeats a language or contains the primary language (Ukrainian). |
 | `401` | No valid admin token |
 | `404` | The key is not supported, or the language does not exist |
-| `409` | Another request changed the same title at the same time |
+| `409` | Another request saved the same title or its translations while this one was being processed. Nothing from this request is saved. |
 | `423` | Content lock enforcement is enabled and the request has no valid lock |
+
+Each save changes `BlockTitles.Version`, a concurrency token that covers the title and all its translations. If two requests overlap, the first save wins and the other returns `409`.
+
+The version is not part of the API, so `409` does not detect an outdated form: if another admin saved after the form was opened, saving it still replaces their title. Use the content lock to prevent this, and reload the titles after acquiring the lock.
 
 The lock resource is `BlockTitle` with id `1`, shared by all blocks. See [admin-content-locking.md](admin-content-locking.md).
 
