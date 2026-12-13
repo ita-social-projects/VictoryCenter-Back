@@ -74,6 +74,38 @@ public class UpdateBlockTitleTests
         Assert.Equal(expectedStatus, localization.TranslationStatus);
     }
 
+    [Theory]
+    [InlineData("New", TranslationStatus.Relevant, TranslationStatus.Outdated)]
+    [InlineData("Old", TranslationStatus.Relevant, TranslationStatus.Relevant)]
+    [InlineData("Old", TranslationStatus.Outdated, TranslationStatus.Outdated)]
+    public async Task Handle_SameTranslationResent_ShouldNotMarkItRelevant(
+        string title,
+        TranslationStatus savedStatus,
+        TranslationStatus expectedStatus)
+    {
+        var entity = SetupSavedTitle();
+        Assert.Single(entity.Localizations).TranslationStatus = savedStatus;
+
+        var result = await HandleAsync(title, " Old English ");
+
+        Assert.True(result.IsSuccess);
+        var localization = Assert.Single(entity.Localizations);
+        Assert.Equal("Old English", localization.Title);
+        Assert.Equal(expectedStatus, localization.TranslationStatus);
+    }
+
+    [Fact]
+    public async Task Handle_OutdatedTranslationChanged_ShouldMarkItRelevant()
+    {
+        var entity = SetupSavedTitle();
+        Assert.Single(entity.Localizations).TranslationStatus = TranslationStatus.Outdated;
+
+        var result = await HandleAsync("Old", "New English");
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(TranslationStatus.Relevant, Assert.Single(entity.Localizations).TranslationStatus);
+    }
+
     [Fact]
     public async Task Handle_NothingChanged_ShouldSucceed()
     {

@@ -45,8 +45,9 @@ Take `languageId` from `GET /api/LocalizationLanguage`, because it can differ be
 
 - Titles are plain text. HTML is not interpreted: `<b>Reviews</b>` is stored exactly as typed, so clients must render titles as text.
 - Spaces at the start and end are removed.
-- A translation in the request is created or updated and becomes `Relevant`.
-- A translation left out of the request is kept. It becomes `Outdated` if the Ukrainian title changed.
+- A new translation, or one whose text changed, is saved and becomes `Relevant`.
+- A translation that is left out of the request, or sent with the same text, is kept. It becomes `Outdated` if the Ukrainian title changed; otherwise its status stays the same.
+- Sending the same text again does not make an `Outdated` translation `Relevant`.
 
 | Status | Reason |
 |---|---|

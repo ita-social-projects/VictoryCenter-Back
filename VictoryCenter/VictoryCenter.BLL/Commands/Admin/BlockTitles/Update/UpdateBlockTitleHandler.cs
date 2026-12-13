@@ -127,6 +127,10 @@ public class UpdateBlockTitleHandler : IRequestHandler<UpdateBlockTitleCommand, 
             };
             entity.Localizations.Add(localization);
         }
+        else if (string.Equals(localization.Title, title, StringComparison.Ordinal))
+        {
+            return;
+        }
 
         localization.Title = title;
         localization.TranslationStatus = TranslationStatus.Relevant;
