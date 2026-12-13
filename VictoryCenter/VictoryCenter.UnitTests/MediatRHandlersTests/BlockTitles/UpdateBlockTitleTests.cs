@@ -13,6 +13,7 @@ using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
 using VictoryCenter.DAL.Repositories.Realizations.Base;
+using VictoryCenter.UnitTests.Utils;
 
 namespace VictoryCenter.UnitTests.MediatRHandlersTests.BlockTitles;
 
@@ -41,6 +42,22 @@ public class UpdateBlockTitleTests
         Assert.True(result.HasError<NotFoundError>());
         Assert.Equal("Old", entity.Title);
         _repositoryWrapperMock.Verify(wrapper => wrapper.SaveChangesAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_LanguageDeletedBeforeSave_ShouldReturnNotFound()
+    {
+        var entity = SetupSavedTitle();
+        entity.Localizations.Clear();
+        _repositoryWrapperMock.Setup(wrapper => wrapper.SaveChangesAsync())
+            .ThrowsAsync(SqlExceptionFactory.CreateDbUpdateException(547, "Foreign key constraint violation"));
+
+        var result = await HandleAsync("New", "New English");
+
+        var error = Assert.IsType<NotFoundError>(Assert.Single(result.Errors));
+        Assert.Equal(
+            ErrorMessagesConstants.NotFound([EnglishLanguageId], typeof(LocalizationLanguage)),
+            error.Message);
     }
 
     [Fact]

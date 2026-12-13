@@ -54,6 +54,9 @@ public class UpdateBlockTitleHandler : IRequestHandler<UpdateBlockTitleCommand, 
         }
 
         var entity = await GetOrCreateAsync(request.Key);
+        var addedLanguageIds = languageIds
+            .Except(entity.Localizations.Select(localization => localization.LanguageId))
+            .ToList();
 
         UpdateSourceTitle(entity, request.BlockTitle.Title.Trim());
 
@@ -72,6 +75,11 @@ public class UpdateBlockTitleHandler : IRequestHandler<UpdateBlockTitleCommand, 
             when (exception is DbUpdateConcurrencyException || exception.IsUniqueConstraintException())
         {
             return Result.Fail<BlockTitleDto>(new ConcurrencyConflictError(BlockTitleConstants.ConcurrencyConflict));
+        }
+        catch (DbUpdateException exception) when (exception.IsForeignKeyConstraintException())
+        {
+            return Result.Fail<BlockTitleDto>(
+                NotFoundErrors.NotFound(addedLanguageIds, typeof(LocalizationLanguage)));
         }
 
         return Result.Ok(_mapper.Map<BlockTitleDto>(entity));
