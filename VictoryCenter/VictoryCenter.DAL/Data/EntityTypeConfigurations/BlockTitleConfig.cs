@@ -32,5 +32,9 @@ public class BlockTitleConfig : IEntityTypeConfiguration<BlockTitle>
         entity
             .Property(e => e.CreatedAt)
             .IsRequired();
+
+        entity
+            .Property(e => e.Version)
+            .IsConcurrencyToken();
     }
 }

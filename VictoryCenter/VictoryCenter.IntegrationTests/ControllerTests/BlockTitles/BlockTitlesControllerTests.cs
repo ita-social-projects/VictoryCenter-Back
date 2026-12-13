@@ -114,6 +114,25 @@ public class BlockTitlesControllerTests : BaseTestClass
     }
 
     [Theory]
+    [InlineData("Нова назва", "Reviews")]
+    [InlineData("Відгуки", "New title")]
+    public async Task Update_TitleLoadedByAnotherRequest_ShouldRejectStaleSave(string title, string englishTitle)
+    {
+        var staleTitle = await AddReviewsTitleAsync();
+
+        var response = await PutAsync(ReviewsKey, title, englishTitle);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        staleTitle.Title = "Застаріла назва";
+        staleTitle.Version = Guid.NewGuid();
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => Fixture.DbContext.SaveChangesAsync());
+
+        var saved = Assert.Single(await GetPublicTitlesAsync());
+        Assert.Equal(title, saved.Title);
+        Assert.Equal(englishTitle, Assert.Single(saved.Localizations).Title);
+    }
+
+    [Theory]
     [InlineData("", "Reviews")]
     [InlineData("   ", "Reviews")]
     [InlineData("Відгуки", " ")]

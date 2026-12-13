@@ -62,6 +62,8 @@ public class UpdateBlockTitleHandler : IRequestHandler<UpdateBlockTitleCommand, 
             UpsertLocalization(entity, languages[localization.LanguageId], localization.Title.Trim());
         }
 
+        entity.Version = Guid.NewGuid();
+
         try
         {
             await _repositoryWrapper.SaveChangesAsync();

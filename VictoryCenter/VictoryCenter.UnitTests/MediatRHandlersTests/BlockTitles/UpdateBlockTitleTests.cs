@@ -83,6 +83,22 @@ public class UpdateBlockTitleTests
         Assert.True(result.IsSuccess);
     }
 
+    [Theory]
+    [InlineData("New", null)]
+    [InlineData("Old", "New English")]
+    public async Task Handle_TitleOrTranslationChanged_ShouldChangeVersion(string title, string? englishTitle)
+    {
+        var entity = SetupSavedTitle();
+        var loadedVersion = Guid.NewGuid();
+        entity.Version = loadedVersion;
+
+        var result = await HandleAsync(title, englishTitle);
+
+        Assert.True(result.IsSuccess);
+        Assert.NotEqual(loadedVersion, entity.Version);
+        Assert.NotEqual(Guid.Empty, entity.Version);
+    }
+
     [Fact]
     public async Task Handle_ConcurrentChange_ShouldReturnConflict()
     {

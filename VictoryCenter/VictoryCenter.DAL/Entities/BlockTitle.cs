@@ -14,5 +14,7 @@ public class BlockTitle : BaseEntity, ITranslatedEntity<BlockTitleLocalization>
     [Audited]
     public string Title { get; set; } = null!;
 
+    public Guid Version { get; set; }
+
     public ICollection<BlockTitleLocalization> Localizations { get; set; } = [];
 }
