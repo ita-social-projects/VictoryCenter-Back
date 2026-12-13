@@ -29,7 +29,7 @@ public class GetAllBlockTitlesHandler : IRequestHandler<GetAllBlockTitlesQuery, 
             {
                 OrderByASC = blockTitle => blockTitle.Id,
                 Include = query => query
-                    .Include(blockTitle => blockTitle.Localizations)
+                    .Include(blockTitle => blockTitle.Localizations.OrderBy(localization => localization.LanguageId))
                         .ThenInclude(localization => localization.Language),
                 AsNoTracking = true
             });

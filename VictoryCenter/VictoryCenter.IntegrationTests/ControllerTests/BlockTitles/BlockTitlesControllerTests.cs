@@ -61,6 +61,33 @@ public class BlockTitlesControllerTests : BaseTestClass
     }
 
     [Fact]
+    public async Task GetEndpoints_SeveralLocalizations_ShouldOrderThemByLanguageId()
+    {
+        var english = await Fixture.DbContext.LocalizationLanguages.SingleAsync(language => language.Code == "en");
+        var german = new LocalizationLanguage { Code = "de", Name = "German" };
+        var blockTitle = new BlockTitle { Key = ReviewsKey, Title = "Відгуки" };
+        Fixture.DbContext.AddRange(german, blockTitle);
+        await Fixture.DbContext.SaveChangesAsync();
+        foreach (var languageId in new[] { german.Id, english.Id })
+        {
+            blockTitle.Localizations.Add(new BlockTitleLocalization { LanguageId = languageId, Title = "Title" });
+            await Fixture.DbContext.SaveChangesAsync();
+        }
+
+        var adminTitles = await Fixture.HttpClient.GetFromJsonAsync<List<BlockTitleDto>>(BaseUrl);
+        var publicTitles = await GetPublicTitlesAsync();
+
+        long[] expectedLanguageIds = [english.Id, german.Id];
+        Assert.True(english.Id < german.Id);
+        Assert.Equal(
+            expectedLanguageIds,
+            Assert.Single(adminTitles!).Localizations.Select(localization => localization.Language.Id));
+        Assert.Equal(
+            expectedLanguageIds,
+            Assert.Single(publicTitles).Localizations.Select(localization => localization.Language.Id));
+    }
+
+    [Fact]
     public async Task GetAll_Anonymous_ShouldReturnUnauthorized()
     {
         using var anonymousClient = Fixture.Factory.CreateClient();
