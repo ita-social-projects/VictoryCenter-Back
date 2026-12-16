@@ -212,7 +212,7 @@ jobs:
     - name: Run post-deployment smoke checks
       timeout-minutes: 2
       env:
-        BACKEND_PUBLIC_URL: ${{ vars.BACKEND_PUBLIC_URL || 'https://backend.victorycenter.online' }}
+        BACKEND_PUBLIC_URL: ${{ vars.BACKEND_PUBLIC_URL || 'https://backend.victorycenter.top' }}
       run: |
         for attempt in {1..6}; do
           http_status=$(curl --silent --show-error --output /dev/null \
