@@ -27,6 +27,7 @@ public static class ContentLockConstants
     public const string VideoReviewResourceType = "VideoReview";
     public const string WhoWeAreContentResourceType = "WhoWeAreContent";
     public const string LocalizationLanguageResourceType = "LocalizationLanguage";
+    public const string BlockTitleResourceType = "BlockTitle";
     #pragma warning restore S2339
     public static readonly string LockIdHeader = "X-Content-Lock-Id";
     public static readonly string ConnectionIdHeader = "X-Content-Connection-Id";

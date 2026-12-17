@@ -32,6 +32,7 @@ public sealed class ContentLockResourcePolicy : IContentLockResourcePolicy
         ContentLockConstants.VideoReviewResourceType,
         ContentLockConstants.WhoWeAreContentResourceType,
         ContentLockConstants.LocalizationLanguageResourceType,
+        ContentLockConstants.BlockTitleResourceType,
     ];
 
     public bool IsSupported(ContentLockResourceDto resource)

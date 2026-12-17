@@ -254,6 +254,10 @@ public class VictoryCenterDbContext : IdentityDbContext<AdminUser, IdentityRole<
 
     public DbSet<MediaCoverageItemLocalization> MediaCoverageItemLocalizations { get; set; }
 
+    public DbSet<BlockTitle> BlockTitles { get; set; }
+
+    public DbSet<BlockTitleLocalization> BlockTitleLocalizations { get; set; }
+
     public DbSet<AuditLog> AuditLogs { get; set; }
 
     public DbSet<RefreshTokenSession> RefreshTokenSessions { get; set; }
