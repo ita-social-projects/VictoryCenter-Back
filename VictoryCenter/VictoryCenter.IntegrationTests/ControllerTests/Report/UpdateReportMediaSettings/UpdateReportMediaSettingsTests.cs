@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.DTOs.Admin.ReportMediaSettings;
 using VictoryCenter.IntegrationTests.Utils;
 using VictoryCenter.IntegrationTests.Utils.DbFixture;
+using ReportFundsExpendituresSettingsEntity = VictoryCenter.DAL.Entities.ReportFundsExpendituresSettings;
 
 namespace VictoryCenter.IntegrationTests.ControllerTests.Report.UpdateReportMediaSettings;
 public class UpdateReportMediaSettingsTests : BaseTestClass
@@ -62,6 +63,73 @@ public class UpdateReportMediaSettingsTests : BaseTestClass
         Assert.Equal(updateDto.ChangedLivesBlock.TitleEn, changedLivesEntity.TitleEn);
         Assert.Equal(updateDto.ChangedLivesBlock.ChangedLives, changedLivesEntity.ChangedLivesCount);
         Assert.Equal(updateDto.ChangedLivesBlock.ImageId, changedLivesEntity.ImageId);
+    }
+
+    [Fact]
+    public async Task UpdateReportMediaSettings_WithValidData_ShouldNotMarkFundsReportAsUnpublished()
+    {
+        // Arrange
+        var settings = await Fixture.DbContext.ReportFundsExpendituresSettings.FirstOrDefaultAsync();
+        if (settings is null)
+        {
+            settings = new ReportFundsExpendituresSettingsEntity
+            {
+                ExchangeRate = 40m,
+                ProgramExpendituresReportingYear = DateTimeOffset.UtcNow.Year,
+                CreatedAt = DateTimeOffset.UtcNow
+            };
+            Fixture.DbContext.ReportFundsExpendituresSettings.Add(settings);
+        }
+
+        var originalHasUnpublishedChanges = settings.HasUnpublishedChanges;
+        settings.HasUnpublishedChanges = false;
+        await Fixture.DbContext.SaveChangesAsync();
+
+        var image = await Fixture.DbContext.Images.OrderBy(i => i.Id).FirstAsync();
+
+        var updateDto = new UpdateReportMediaSettingsDto
+        {
+            CollectedFundsBlock = new UpdateCollectedFundsBlockDto
+            {
+                Title = "Оновлені зібрані кошти",
+                TitleEn = "Updated funds",
+                ImageId = image.Id
+            },
+            ChangedLivesBlock = new UpdateChangedLivesBlockDto
+            {
+                Title = "Оновлені життя",
+                TitleEn = "Updated lives",
+                ChangedLives = 2500,
+                ImageId = image.Id
+            }
+        };
+
+        var serializedDto = JsonSerializer.Serialize(updateDto);
+        var content = new StringContent(serializedDto, Encoding.UTF8, "application/json");
+
+        try
+        {
+            // Act
+            var response = await Fixture.HttpClient.PutAsync(_endpointUri, content);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            Fixture.DbContext.ChangeTracker.Clear();
+
+            var settingsAfterUpdate = await Fixture.DbContext.ReportFundsExpendituresSettings
+                .SingleAsync(s => s.Id == settings.Id);
+
+            Assert.False(settingsAfterUpdate.HasUnpublishedChanges);
+        }
+        finally
+        {
+            Fixture.DbContext.ChangeTracker.Clear();
+            var settingsToRestore = await Fixture.DbContext.ReportFundsExpendituresSettings
+                .SingleAsync(s => s.Id == settings.Id);
+            settingsToRestore.HasUnpublishedChanges = originalHasUnpublishedChanges;
+            await Fixture.DbContext.SaveChangesAsync();
+        }
     }
 
     [Fact]
