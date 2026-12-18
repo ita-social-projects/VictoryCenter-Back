@@ -6,6 +6,7 @@ using VictoryCenter.BLL.DTOs.Admin.EventNewsCategories;
 using VictoryCenter.BLL.DTOs.Admin.Localization.EventNewsCategories;
 using VictoryCenter.BLL.DTOs.Public.EventsPage;
 using VictoryCenter.DAL.Enums;
+using EventNewsEntity = VictoryCenter.DAL.Entities.EventNews;
 using VictoryCenter.IntegrationTests.Utils;
 using VictoryCenter.IntegrationTests.Utils.DbFixture;
 
@@ -108,6 +109,22 @@ public class EventNewsCategoryLocalizationManagementTests : BaseTestClass
             });
         createLocalizationResponse.EnsureSuccessStatusCode();
 
+        // Only categories with published events/news are shown on the public Events page
+        var publishedEventNews = new EventNewsEntity
+        {
+            Title = $"Event{suffix}",
+            Description = $"Description{suffix}",
+            Slug = $"event-{suffix}",
+            Resource = $"Resource{suffix}",
+            PublishedAt = DateTimeOffset.UtcNow,
+            Status = Status.Published,
+            CreatedAt = DateTimeOffset.UtcNow,
+            CategoryId = category.Id,
+            Priority = 1
+        };
+        Fixture.DbContext.EventNews.Add(publishedEventNews);
+        await Fixture.DbContext.SaveChangesAsync();
+
         // 3. Verify category and English translation exist on public Events page
         var publicEventsPageResponse = await Fixture.HttpClient.GetAsync("/api/EventsPage/public");
         publicEventsPageResponse.EnsureSuccessStatusCode();
@@ -118,6 +135,10 @@ public class EventNewsCategoryLocalizationManagementTests : BaseTestClass
         Assert.Equal(localizedEnglishName, publicEnglishLoc.Name);
 
         // 4. Delete the category
+        Fixture.DbContext.EventNews.Remove(publishedEventNews);
+        await Fixture.DbContext.SaveChangesAsync();
+        Fixture.DbContext.ChangeTracker.Clear();
+
         var deleteCategoryResponse = await Fixture.HttpClient.DeleteAsync($"/api/EventNewsCategories/{category.Id}");
         Assert.Equal(HttpStatusCode.OK, deleteCategoryResponse.StatusCode);
 

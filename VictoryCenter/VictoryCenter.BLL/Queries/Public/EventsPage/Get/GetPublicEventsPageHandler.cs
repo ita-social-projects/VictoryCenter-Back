@@ -7,6 +7,7 @@ using VictoryCenter.BLL.DTOs.Public.EventNews;
 using VictoryCenter.BLL.DTOs.Public.EventsPage;
 using VictoryCenter.BLL.Errors;
 using VictoryCenter.DAL.Entities;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
 
@@ -43,6 +44,7 @@ public class GetPublicEventsPageHandler : IRequestHandler<GetPublicEventsPageQue
         var categories = await _repositoryWrapper.EventNewsCategoryRepository.GetAllAsync(
             new QueryOptions<EventNewsCategory>
             {
+                Filter = category => category.EventsNews.Any(eventNews => eventNews.Status == Status.Published),
                 Include = query => query
                     .Include(category => category.Localizations)
                     .ThenInclude(localization => localization.Language),
