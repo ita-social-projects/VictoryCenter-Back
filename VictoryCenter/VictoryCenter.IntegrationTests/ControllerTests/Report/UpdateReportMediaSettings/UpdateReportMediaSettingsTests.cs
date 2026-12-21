@@ -257,6 +257,25 @@ public class UpdateReportMediaSettingsTests : BaseTestClass
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public async Task UpdateReportMediaSettings_WithOutOfRangeOutcome_ShouldReturnBadRequestAndNotPersist()
+    {
+        // Arrange
+        var updateDto = await CreateValidUpdateDtoAsync() with
+        {
+            ProgramOutcomes = new ProgramOutcomesDto { EventsConductedCount = 10, NpsScore = 150m }
+        };
+
+        // Act
+        var response = await Fixture.HttpClient.PutAsync(_endpointUri, ToJsonContent(updateDto));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        Fixture.DbContext.ChangeTracker.Clear();
+        Assert.False(await Fixture.DbContext.ReportProgramOutcomes.AnyAsync());
+    }
+
     private async Task<UpdateReportMediaSettingsDto> CreateValidUpdateDtoAsync()
     {
         var image1 = await Fixture.DbContext.Images.OrderBy(i => i.Id).FirstAsync();

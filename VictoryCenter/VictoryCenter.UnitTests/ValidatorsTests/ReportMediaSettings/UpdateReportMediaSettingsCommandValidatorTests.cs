@@ -112,13 +112,13 @@ public class UpdateReportMediaSettingsCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ChangedLivesBlockTitleValid_ShouldHaveValidationError()
+    public void Validate_ChangedLivesBlockTitleValid_ShouldNotHaveValidationError()
     {
         var command = CreateNotValidCommand();
 
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.Title);
+        result.ShouldNotHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.Title);
     }
 
     [Fact]
