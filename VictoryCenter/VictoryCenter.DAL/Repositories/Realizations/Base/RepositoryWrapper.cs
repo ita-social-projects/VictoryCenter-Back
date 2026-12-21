@@ -128,6 +128,7 @@ public class RepositoryWrapper : IRepositoryWrapper
     private ITeamCategoriesRepository? _categoriesRepository;
     private IChangedLivesBlockRepository? _changedLivesBlockRepository;
     private ICollectedFundsBlockRepository? _collectedFundsBlockRepository;
+    private IReportProgramOutcomesRepository? _reportProgramOutcomesRepository;
     private ICompanyProfileContactLocalizationsRepository? _companyProfileContactLocalizationsRepository;
     private ICompanyProfileContactRepository? _companyProfileContactRepository;
     private ICompanyProfileRepository? _companyProfileRepository;
@@ -415,6 +416,9 @@ public class RepositoryWrapper : IRepositoryWrapper
 
     public ICollectedFundsBlockRepository CollectedFundsBlockRepository => _collectedFundsBlockRepository ??=
         new CollectedFundsBlockRepository(_victoryCenterDbContext);
+
+    public IReportProgramOutcomesRepository ReportProgramOutcomesRepository => _reportProgramOutcomesRepository ??=
+        new ReportProgramOutcomesRepository(_victoryCenterDbContext);
 
     public IChangedLivesBlockRepository ChangedLivesBlockRepository => _changedLivesBlockRepository ??=
         new ChangedLivesBlockRepository(_victoryCenterDbContext);

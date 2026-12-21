@@ -95,6 +95,8 @@ public class VictoryCenterDbContext : IdentityDbContext<AdminUser, IdentityRole<
 
     public DbSet<CollectedFundsBlock> CollectedFundsBlocks { get; set; }
 
+    public DbSet<ReportProgramOutcomes> ReportProgramOutcomes { get; set; }
+
     public DbSet<CompanyProfile> CompanyProfiles { get; set; }
 
     public DbSet<CompanyProfileContact> CompanyProfileContacts { get; set; }
