@@ -123,6 +123,8 @@ public interface IRepositoryWrapper
 
     ICollectedFundsBlockRepository CollectedFundsBlockRepository { get; }
 
+    IReportProgramOutcomesRepository ReportProgramOutcomesRepository { get; }
+
     IReportFundsExpendituresCategoriesRepository ReportFundsExpendituresCategoriesRepository { get; }
     IReportFundsExpendituresRecordsRepository ReportFundsExpendituresRecordsRepository { get; }
     IReportFundsExpendituresSettingsRepository ReportFundsExpendituresSettingsRepository { get; }

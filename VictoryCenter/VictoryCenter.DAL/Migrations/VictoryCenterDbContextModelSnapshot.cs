@@ -3789,6 +3789,53 @@ namespace VictoryCenter.DAL.Migrations
                     b.ToTable("ReportProgramExpendituresRecords");
                 });
 
+            modelBuilder.Entity("VictoryCenter.DAL.Entities.ReportProgramOutcomes", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("AvgDistressAfter")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("decimal(5,1)");
+
+                    b.Property<decimal?>("AvgDistressBefore")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("decimal(5,1)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal?>("DistressChangePercent")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("decimal(5,1)");
+
+                    b.Property<int?>("EventsConductedCount")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("NpsDetractorsPercent")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("decimal(5,1)");
+
+                    b.Property<decimal?>("NpsPassivesPercent")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("decimal(5,1)");
+
+                    b.Property<decimal?>("NpsPromotersPercent")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("decimal(5,1)");
+
+                    b.Property<decimal?>("NpsScore")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("decimal(5,1)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ReportProgramOutcomes", t =>
+                        {
+                            t.HasCheckConstraint("CK_ReportProgramOutcomes_SingletonId", "Id = 1");
+                        });
+                });
+
             modelBuilder.Entity("VictoryCenter.DAL.Entities.SectionVisibility", b =>
                 {
                     b.Property<long>("Id")

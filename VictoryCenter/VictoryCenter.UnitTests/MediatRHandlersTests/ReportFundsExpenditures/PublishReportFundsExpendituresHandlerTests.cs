@@ -129,6 +129,9 @@ public class PublishReportFundsExpendituresHandlerTests
         backupSettingsRepoMock.Verify(r => r.CreateAsync(It.IsAny<BackupReportFundsExpendituresSettings>()), Times.Once);
         backupSetLocsRepoMock.Verify(r => r.CreateRangeAsync(It.IsAny<BackupReportFundsExpendituresSettingsLocalization[]>()), Times.Once);
 
+        _repositoryWrapperMock.Verify(w => w.GetRepository<ReportProgramOutcomes>(), Times.Never);
+        _repositoryWrapperMock.Verify(w => w.ReportProgramOutcomesRepository, Times.Never);
+
         _repositoryWrapperMock.Verify(w => w.SaveChangesAsync(), Times.AtLeastOnce);
         _transactionMock.Verify(t => t.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
