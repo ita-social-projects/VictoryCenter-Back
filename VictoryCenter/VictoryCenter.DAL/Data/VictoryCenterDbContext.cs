@@ -257,7 +257,7 @@ public class VictoryCenterDbContext : IdentityDbContext<AdminUser, IdentityRole<
     public DbSet<ScientificPublication> ScientificPublications { get; set; }
 
     public DbSet<ScientificPublicationLocalization> ScientificPublicationLocalizations { get; set; }
-  
+
     public DbSet<BlockTitle> BlockTitles { get; set; }
 
     public DbSet<BlockTitleLocalization> BlockTitleLocalizations { get; set; }
