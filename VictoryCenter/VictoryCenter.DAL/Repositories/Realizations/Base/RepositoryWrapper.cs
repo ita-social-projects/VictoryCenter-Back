@@ -5,6 +5,7 @@ using VictoryCenter.DAL.Data;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Repositories.Interfaces.BackupReportFundsExpenditures;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
+using VictoryCenter.DAL.Repositories.Interfaces.BlockTitles;
 using VictoryCenter.DAL.Repositories.Interfaces.CompanyProfile;
 using VictoryCenter.DAL.Repositories.Interfaces.Donate;
 using VictoryCenter.DAL.Repositories.Interfaces.EventNews;
@@ -64,6 +65,7 @@ using VictoryCenter.DAL.Repositories.Interfaces.VisitorPages;
 using VictoryCenter.DAL.Repositories.Interfaces.WhoWeAreContents;
 using VictoryCenter.DAL.Repositories.Interfaces.WhoWeAreSections;
 using VictoryCenter.DAL.Repositories.Realizations.BackupReportFundsExpenditures;
+using VictoryCenter.DAL.Repositories.Realizations.BlockTitles;
 using VictoryCenter.DAL.Repositories.Realizations.CompanyProfile;
 using VictoryCenter.DAL.Repositories.Realizations.Donate;
 using VictoryCenter.DAL.Repositories.Realizations.EventNews;
@@ -244,6 +246,7 @@ public class RepositoryWrapper : IRepositoryWrapper
     private IMediaCoverageItemLocalizationsRepository? _mediaCoverageItemLocalizationsRepository;
     private IScientificPublicationsRepository? _scientificPublicationsRepository;
     private IScientificPublicationLocalizationsRepository? _scientificPublicationLocalizationsRepository;
+    private IBlockTitlesRepository? _blockTitlesRepository;
     private IRefreshTokenSessionRepository? _refreshTokenSessionRepository;
 
     public RepositoryWrapper(VictoryCenterDbContext context)
@@ -621,6 +624,9 @@ public class RepositoryWrapper : IRepositoryWrapper
     public IScientificPublicationLocalizationsRepository ScientificPublicationLocalizationsRepository =>
         _scientificPublicationLocalizationsRepository ??=
             new ScientificPublicationLocalizationsRepository(_victoryCenterDbContext);
+
+    public IBlockTitlesRepository BlockTitlesRepository =>
+        _blockTitlesRepository ??= new BlockTitlesRepository(_victoryCenterDbContext);
 
     public IFeedbackReviewsRepository FeedbackReviewsRepository =>
         _feedbackReviewsRepository ??= new FeedbackReviewsRepository(_victoryCenterDbContext);

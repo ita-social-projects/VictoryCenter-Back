@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore.Storage;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Repositories.Interfaces.BackupReportFundsExpenditures;
+using VictoryCenter.DAL.Repositories.Interfaces.BlockTitles;
 using VictoryCenter.DAL.Repositories.Interfaces.CompanyProfile;
 using VictoryCenter.DAL.Repositories.Interfaces.Donate;
 using VictoryCenter.DAL.Repositories.Interfaces.EventNews;
@@ -198,6 +199,8 @@ public interface IRepositoryWrapper
 
     IScientificPublicationsRepository ScientificPublicationsRepository { get; }
     IScientificPublicationLocalizationsRepository ScientificPublicationLocalizationsRepository { get; }
+
+    IBlockTitlesRepository BlockTitlesRepository { get; }
 
     IRefreshTokenSessionRepository RefreshTokenSessionRepository { get; }
 
