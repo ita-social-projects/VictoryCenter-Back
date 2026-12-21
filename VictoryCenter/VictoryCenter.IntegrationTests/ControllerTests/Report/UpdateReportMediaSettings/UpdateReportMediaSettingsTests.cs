@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using VictoryCenter.BLL.DTOs.Admin.ReportMediaSettings;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.IntegrationTests.Utils;
 using VictoryCenter.IntegrationTests.Utils.DbFixture;
 using ReportFundsExpendituresSettingsEntity = VictoryCenter.DAL.Entities.ReportFundsExpendituresSettings;
@@ -255,6 +256,33 @@ public class UpdateReportMediaSettingsTests : BaseTestClass
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateReportMediaSettings_WithProgramOutcomes_ShouldNotSyncRaisedFundsMetric()
+    {
+        // Arrange
+        // The sync would overwrite this value with the income total, so it only survives if no sync runs.
+        const int sentinelValue = 123456;
+        var raisedMetric = await Fixture.DbContext.Metrics.SingleAsync(m => m.Kind == MetricKind.RaisedFunds);
+        raisedMetric.IsAutoSynced = true;
+        raisedMetric.Value = sentinelValue;
+        await Fixture.DbContext.SaveChangesAsync();
+
+        var updateDto = await CreateValidUpdateDtoAsync() with
+        {
+            ProgramOutcomes = new ProgramOutcomesDto { EventsConductedCount = 10, NpsScore = 60m }
+        };
+
+        // Act
+        var response = await Fixture.HttpClient.PutAsync(_endpointUri, ToJsonContent(updateDto));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        Fixture.DbContext.ChangeTracker.Clear();
+        var metricAfter = await Fixture.DbContext.Metrics.SingleAsync(m => m.Id == raisedMetric.Id);
+        Assert.Equal(sentinelValue, metricAfter.Value);
     }
 
     [Fact]

@@ -139,6 +139,8 @@ public class CancelReportFundsExpendituresHandlerTests
         _categoriesRepositoryMock.Verify(r => r.CreateRangeAsync(It.IsAny<ReportFundsExpendituresCategory[]>()), Times.Never);
         _categoriesRepositoryMock.Verify(r => r.BulkDeleteAsync(It.IsAny<System.Linq.Expressions.Expression<Func<ReportFundsExpendituresCategory, bool>>>()), Times.Never);
         _categoryLocalizationsRepositoryMock.Verify(r => r.BulkDeleteAsync(It.IsAny<System.Linq.Expressions.Expression<Func<ReportFundsExpendituresCategoryLocalization, bool>>>()), Times.Never);
+        _repositoryWrapperMock.Verify(w => w.GetRepository<ReportProgramOutcomes>(), Times.Never);
+        _repositoryWrapperMock.Verify(w => w.ReportProgramOutcomesRepository, Times.Never);
         _repositoryWrapperMock.Verify(w => w.SaveChangesAsync(), Times.AtLeastOnce);
         _transactionMock.Verify(t => t.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
