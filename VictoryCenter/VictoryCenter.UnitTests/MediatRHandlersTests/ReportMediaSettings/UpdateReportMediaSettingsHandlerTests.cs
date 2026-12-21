@@ -15,6 +15,7 @@ public class UpdateReportMediaSettingsHandlerTests
     private readonly Mock<IMapper> _mockMapper;
     private readonly Mock<IRepositoryWrapper> _mockRepositoryWrapper;
     private readonly Mock<IValidator<UpdateReportMediaSettingsCommand>> _mockValidator;
+    private readonly Mock<IRepositoryBase<ReportProgramOutcomes>> _mockOutcomesRepo = new();
 
     private readonly UpdateReportMediaSettingsDto _updateDto = new()
     {
@@ -60,6 +61,10 @@ public class UpdateReportMediaSettingsHandlerTests
         _mockMapper = new Mock<IMapper>();
         _mockRepositoryWrapper = new Mock<IRepositoryWrapper>();
         _mockValidator = new Mock<IValidator<UpdateReportMediaSettingsCommand>>();
+
+        _mockRepositoryWrapper
+            .Setup(r => r.GetRepository<ReportProgramOutcomes>())
+            .Returns(_mockOutcomesRepo.Object);
     }
 
     [Fact]
@@ -217,6 +222,150 @@ public class UpdateReportMediaSettingsHandlerTests
         Assert.Equal(
             ErrorMessagesConstants.FailedToUpdateEntityInDatabase(typeof(CollectedFundsBlock)),
             result.Errors[0].Message);
+    }
+
+    [Fact]
+    public async Task Handle_ProgramOutcomesNotSent_ShouldLeaveOutcomesUnchanged()
+    {
+        // Arrange
+        SetupBlocksExist();
+        var existing = new ReportProgramOutcomes { Id = 1, NpsScore = 42.5m };
+        SetupOutcomes(existing);
+
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.Handle(new UpdateReportMediaSettingsCommand(_updateDto), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(42.5m, existing.NpsScore);
+        _mockOutcomesRepo.Verify(r => r.CreateAsync(It.IsAny<ReportProgramOutcomes>()), Times.Never);
+        _mockOutcomesRepo.Verify(r => r.Update(It.IsAny<ReportProgramOutcomes>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_OutcomesDoNotExist_ShouldCreateSingletonWithValuesAsEntered()
+    {
+        // Arrange
+        SetupBlocksExist();
+        SetupOutcomes(null);
+
+        ReportProgramOutcomes? created = null;
+        _mockOutcomesRepo
+            .Setup(r => r.CreateAsync(It.IsAny<ReportProgramOutcomes>()))
+            .Callback<ReportProgramOutcomes>(e => created = e)
+            .ReturnsAsync((ReportProgramOutcomes e) => e);
+
+        var outcomes = new ProgramOutcomesDto
+        {
+            EventsConductedCount = 0,
+            AvgDistressBefore = 6.8m,
+            AvgDistressAfter = 4.1m,
+            DistressChangePercent = -39.7m,
+            NpsPromotersPercent = 70m,
+            NpsPassivesPercent = 20m,
+            NpsDetractorsPercent = 10m,
+            NpsScore = -15.5m
+        };
+
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.Handle(
+            new UpdateReportMediaSettingsCommand(_updateDto with { ProgramOutcomes = outcomes }),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(created);
+        Assert.Equal(ReportProgramOutcomesConstants.SingletonId, created!.Id);
+        Assert.Equal(0, created.EventsConductedCount);
+        Assert.Equal(6.8m, created.AvgDistressBefore);
+        Assert.Equal(4.1m, created.AvgDistressAfter);
+        Assert.Equal(-39.7m, created.DistressChangePercent);
+        Assert.Equal(70m, created.NpsPromotersPercent);
+        Assert.Equal(20m, created.NpsPassivesPercent);
+        Assert.Equal(10m, created.NpsDetractorsPercent);
+        Assert.Equal(-15.5m, created.NpsScore);
+    }
+
+    [Fact]
+    public async Task Handle_OutcomesExist_ShouldOverwriteIncludingNulls()
+    {
+        // Arrange
+        SetupBlocksExist();
+        var existing = new ReportProgramOutcomes
+        {
+            Id = 1,
+            EventsConductedCount = 34,
+            NpsScore = 60m,
+            DistressChangePercent = -40m
+        };
+        SetupOutcomes(existing);
+
+        var outcomes = new ProgramOutcomesDto
+        {
+            EventsConductedCount = 35,
+            DistressChangePercent = 0m
+        };
+
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.Handle(
+            new UpdateReportMediaSettingsCommand(_updateDto with { ProgramOutcomes = outcomes }),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(35, existing.EventsConductedCount);
+        Assert.Equal(0m, existing.DistressChangePercent);
+        Assert.Null(existing.NpsScore);
+        _mockOutcomesRepo.Verify(r => r.Update(existing), Times.Once);
+        _mockOutcomesRepo.Verify(r => r.CreateAsync(It.IsAny<ReportProgramOutcomes>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_OutcomesDoNotExist_ShouldReturnEmptyOutcomesDto()
+    {
+        // Arrange
+        SetupBlocksExist();
+        SetupOutcomes(null);
+
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.Handle(new UpdateReportMediaSettingsCommand(_updateDto), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(new ProgramOutcomesDto(), result.Value.ProgramOutcomes);
+    }
+
+    private UpdateReportMediaSettingsHandler CreateHandler() => new(
+        _mockRepositoryWrapper.Object,
+        _mockMapper.Object,
+        _mockValidator.Object);
+
+    private void SetupBlocksExist()
+    {
+        SetupRepositoryWrapper(
+            collectedImage: _collectedImage,
+            changedImage: _changedImage,
+            collectedBlock: _existingCollected,
+            changedBlock: _existingChanged,
+            finalCollected: _existingCollected,
+            finalChanged: _existingChanged);
+
+        SetupMapper(_resultDto);
+    }
+
+    private void SetupOutcomes(ReportProgramOutcomes? outcomes)
+    {
+        _mockOutcomesRepo
+            .Setup(r => r.GetFirstOrDefaultAsync(It.IsAny<QueryOptions<ReportProgramOutcomes>>()))
+            .ReturnsAsync(outcomes);
     }
 
     private void SetupMapper(ReportMediaSettingsDto dtoToReturn)

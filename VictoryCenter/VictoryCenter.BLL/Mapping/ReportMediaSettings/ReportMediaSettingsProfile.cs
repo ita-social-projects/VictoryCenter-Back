@@ -13,6 +13,8 @@ public class ReportMediaSettingsProfile : Profile
 
         CreateMap<CollectedFundsBlock, CollectedFundsBlockDto>();
 
+        CreateMap<ReportProgramOutcomes, ProgramOutcomesDto>();
+
         CreateMap<UpdateChangedLivesBlockDto, ChangedLivesBlock>()
             .ForMember(dest => dest.Id, opt => opt.Ignore())
             .ForMember(dest => dest.Image, opt => opt.Ignore())
