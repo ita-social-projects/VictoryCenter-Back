@@ -46,6 +46,8 @@ public class CreateScientificPublicationHandler
         CreateScientificPublicationCommand request,
         CancellationToken cancellationToken)
     {
+        string? uploadedBlobName = null;
+        var persisted = false;
         try
         {
             await _validator.ValidateAndThrowAsync(request, cancellationToken);
@@ -58,7 +60,8 @@ public class CreateScientificPublicationHandler
 
             if (dto.File is not null)
             {
-                entity.PdfBlobName = await _pdfService.UploadPdfAsync(dto.File, Guid.NewGuid().ToString("N"));
+                uploadedBlobName = await _pdfService.UploadPdfAsync(dto.File, Guid.NewGuid().ToString("N"));
+                entity.PdfBlobName = uploadedBlobName;
                 entity.PdfFileName = ScientificPublicationFileHelper.GetDisplayFileName(dto.File.FileName);
                 entity.PdfFileSizeBytes = dto.File.Length;
             }
@@ -76,6 +79,7 @@ public class CreateScientificPublicationHandler
             }
 
             await transaction.CommitAsync(cancellationToken);
+            persisted = true;
 
             return Result.Ok(_mapper.Map<ScientificPublicationDto>(entity));
         }
@@ -97,6 +101,13 @@ public class CreateScientificPublicationHandler
         {
             return Result.Fail<ScientificPublicationDto>(
                 ErrorMessagesConstants.FailedToCreateEntityInDatabase(typeof(ScientificPublication)));
+        }
+        finally
+        {
+            if (uploadedBlobName is not null && !persisted)
+            {
+                _pdfService.DeletePdf(uploadedBlobName);
+            }
         }
     }
 }

@@ -219,6 +219,32 @@ public class UpdateScientificPublicationTests
         Assert.Equal(ErrorMessagesConstants.FailedToUpdateEntity(typeof(ScientificPublication)), result.Errors[0].Message);
     }
 
+    [Fact]
+    public async Task Handle_SaveFailsAfterUpload_ShouldDeleteReplacementPdf()
+    {
+        SetupEntity(ScientificPublicationTestData.Publication(pdf: "old.pdf"));
+        _repositoryWrapperMock.Setup(r => r.SaveChangesAsync()).ThrowsAsync(new DbUpdateException());
+        var dto = Dto(file: ScientificPublicationTestData.PdfFile("fresh.pdf", 999));
+
+        var result = await Handler().Handle(new UpdateScientificPublicationCommand(dto, 1), CancellationToken.None);
+
+        Assert.True(result.IsFailed);
+        _pdfServiceMock.Verify(p => p.DeletePdf("replacement.pdf"), Times.Once);
+        _pdfServiceMock.Verify(p => p.DeletePdf("old.pdf"), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_SuccessfulSaveWithNewFile_ShouldNotDeleteReplacementPdf()
+    {
+        SetupEntity(ScientificPublicationTestData.Publication(pdf: "old.pdf"));
+        var dto = Dto(file: ScientificPublicationTestData.PdfFile("fresh.pdf", 999));
+
+        var result = await Handler().Handle(new UpdateScientificPublicationCommand(dto, 1), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        _pdfServiceMock.Verify(p => p.DeletePdf(It.IsAny<string>()), Times.Never);
+    }
+
     private static ScientificPublicationLocalization Translation() => new()
     {
         EntityId = 1,

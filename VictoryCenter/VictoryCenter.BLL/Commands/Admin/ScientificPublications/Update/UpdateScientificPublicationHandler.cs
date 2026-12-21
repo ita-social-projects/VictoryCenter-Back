@@ -43,6 +43,8 @@ public class UpdateScientificPublicationHandler
         UpdateScientificPublicationCommand request,
         CancellationToken cancellationToken)
     {
+        string? uploadedBlobName = null;
+        var persisted = false;
         try
         {
             await _validator.ValidateAndThrowAsync(request, cancellationToken);
@@ -73,11 +75,12 @@ public class UpdateScientificPublicationHandler
             MarkTranslationsOutdatedIfSourceChanged(dto, entity);
 
             _mapper.Map(dto, entity);
-            await ApplyPdfChangeAsync(dto, entity);
+            uploadedBlobName = await ApplyPdfChangeAsync(dto, entity);
             entity.UpdatedAt = _timeProvider.GetUtcNow();
 
             if (await _repositoryWrapper.SaveChangesAsync() > 0)
             {
+                persisted = true;
                 return Result.Ok(_mapper.Map<ScientificPublicationDto>(entity));
             }
 
@@ -103,22 +106,33 @@ public class UpdateScientificPublicationHandler
             return Result.Fail<ScientificPublicationDto>(
                 ErrorMessagesConstants.FailedToUpdateEntityInDatabase(typeof(ScientificPublication)));
         }
+        finally
+        {
+            if (uploadedBlobName is not null && !persisted)
+            {
+                _pdfService.DeletePdf(uploadedBlobName);
+            }
+        }
     }
 
-    private async Task ApplyPdfChangeAsync(UpdateScientificPublicationDto dto, ScientificPublication entity)
+    private async Task<string?> ApplyPdfChangeAsync(UpdateScientificPublicationDto dto, ScientificPublication entity)
     {
         if (dto.File is not null)
         {
             entity.PdfBlobName = await _pdfService.UploadPdfAsync(dto.File, Guid.NewGuid().ToString("N"));
             entity.PdfFileName = ScientificPublicationFileHelper.GetDisplayFileName(dto.File.FileName);
             entity.PdfFileSizeBytes = dto.File.Length;
+            return entity.PdfBlobName;
         }
-        else if (dto.RemovePdf)
+
+        if (dto.RemovePdf)
         {
             entity.PdfBlobName = null;
             entity.PdfFileName = null;
             entity.PdfFileSizeBytes = null;
         }
+
+        return null;
     }
 
     private static void MarkTranslationsOutdatedIfSourceChanged(

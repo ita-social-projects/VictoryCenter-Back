@@ -160,6 +160,50 @@ public class CreateScientificPublicationTests
         _transactionMock.Verify(t => t.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Fact]
+    public async Task Handle_SaveFailsAfterUpload_ShouldDeleteUploadedPdf()
+    {
+        _pdfServiceMock
+            .Setup(p => p.UploadPdfAsync(It.IsAny<IFormFile>(), It.IsAny<string?>()))
+            .ReturnsAsync("uploaded.pdf");
+        _repositoryWrapperMock.Setup(r => r.SaveChangesAsync()).ThrowsAsync(new DbUpdateException());
+
+        var result = await Handler().Handle(
+            new CreateScientificPublicationCommand(Dto(ScientificPublicationTestData.PdfFile(), null)), CancellationToken.None);
+
+        Assert.True(result.IsFailed);
+        _pdfServiceMock.Verify(p => p.DeletePdf("uploaded.pdf"), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_SaveChangesReturnsZeroAfterUpload_ShouldDeleteUploadedPdf()
+    {
+        _pdfServiceMock
+            .Setup(p => p.UploadPdfAsync(It.IsAny<IFormFile>(), It.IsAny<string?>()))
+            .ReturnsAsync("uploaded.pdf");
+        _repositoryWrapperMock.Setup(r => r.SaveChangesAsync()).ReturnsAsync(0);
+
+        var result = await Handler().Handle(
+            new CreateScientificPublicationCommand(Dto(ScientificPublicationTestData.PdfFile(), null)), CancellationToken.None);
+
+        Assert.True(result.IsFailed);
+        _pdfServiceMock.Verify(p => p.DeletePdf("uploaded.pdf"), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_SuccessfulSave_ShouldNotDeleteUploadedPdf()
+    {
+        _pdfServiceMock
+            .Setup(p => p.UploadPdfAsync(It.IsAny<IFormFile>(), It.IsAny<string?>()))
+            .ReturnsAsync("uploaded.pdf");
+
+        var result = await Handler().Handle(
+            new CreateScientificPublicationCommand(Dto(ScientificPublicationTestData.PdfFile(), null)), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        _pdfServiceMock.Verify(p => p.DeletePdf(It.IsAny<string>()), Times.Never);
+    }
+
     private static CreateScientificPublicationDto Dto(IFormFile? file, string? url) => new()
     {
         Title = "  Title ",
