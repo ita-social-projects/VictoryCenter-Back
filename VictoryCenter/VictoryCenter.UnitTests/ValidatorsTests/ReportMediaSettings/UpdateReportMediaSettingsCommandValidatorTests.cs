@@ -29,6 +29,7 @@ public class UpdateReportMediaSettingsCommandValidatorTests
         var result = _validator.TestValidate(command);
 
         result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.Title);
+        result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.TitleEn);
     }
 
     [Fact]
@@ -45,13 +46,14 @@ public class UpdateReportMediaSettingsCommandValidatorTests
         var result = _validator.TestValidate(command);
 
         result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.Title);
+        result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.TitleEn);
     }
 
     [Fact]
     public void Validate_ChangedLivesBlockTitleTooShort_ShouldHaveValidationError()
     {
         var command = CreateCommand(
-            changedLivesTitle: "Short",
+            changedLivesTitle: "A",
             changedLives: 1000,
             changedLivesImageId: 1,
             collectedFundsTitle: "Valid Title",
@@ -61,13 +63,14 @@ public class UpdateReportMediaSettingsCommandValidatorTests
         var result = _validator.TestValidate(command);
 
         result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.Title);
+        result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.TitleEn);
     }
 
     [Fact]
     public void Validate_ChangedLivesBlockTitleTooLong_ShouldHaveValidationError()
     {
         var command = CreateCommand(
-            changedLivesTitle: new string('a', ChangedLivesBlockConstants.TitleMaxLength + 1),
+            changedLivesTitle: new string('a', 51),
             changedLives: 1000,
             changedLivesImageId: 1,
             collectedFundsTitle: "Valid Title",
@@ -77,13 +80,14 @@ public class UpdateReportMediaSettingsCommandValidatorTests
         var result = _validator.TestValidate(command);
 
         result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.Title);
+        result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.TitleEn);
     }
 
     [Fact]
     public void Validate_ChangedLivesBlockTitleAtMinLength_ShouldNotHaveValidationError()
     {
         var command = CreateCommand(
-            changedLivesTitle: new string('a', ChangedLivesBlockConstants.TitleMinLength),
+            changedLivesTitle: new string('a', 2),
             changedLives: 1000,
             changedLivesImageId: 1,
             collectedFundsTitle: "Valid Title",
@@ -93,13 +97,14 @@ public class UpdateReportMediaSettingsCommandValidatorTests
         var result = _validator.TestValidate(command);
 
         result.ShouldNotHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.Title);
+        result.ShouldNotHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.TitleEn);
     }
 
     [Fact]
     public void Validate_ChangedLivesBlockTitleAtMaxLength_ShouldNotHaveValidationError()
     {
         var command = CreateCommand(
-            changedLivesTitle: new string('a', ChangedLivesBlockConstants.TitleMaxLength),
+            changedLivesTitle: new string('a', 50),
             changedLives: 1000,
             changedLivesImageId: 1,
             collectedFundsTitle: "Valid Title",
@@ -109,16 +114,18 @@ public class UpdateReportMediaSettingsCommandValidatorTests
         var result = _validator.TestValidate(command);
 
         result.ShouldNotHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.Title);
+        result.ShouldNotHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.TitleEn);
     }
 
     [Fact]
-    public void Validate_ChangedLivesBlockTitleValid_ShouldHaveValidationError()
+    public void Validate_ChangedLivesBlockTitleValid_ShouldNotHaveValidationError()
     {
         var command = CreateNotValidCommand();
 
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.Title);
+        result.ShouldNotHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.Title);
+        result.ShouldNotHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.TitleEn);
     }
 
     [Fact]
@@ -367,6 +374,7 @@ public class UpdateReportMediaSettingsCommandValidatorTests
         var result = _validator.TestValidate(command);
 
         result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.Title);
+        result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.TitleEn);
         result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.ChangedLives);
         result.ShouldHaveValidationErrorFor(x => x.Dto.ChangedLivesBlock.ImageId);
         result.ShouldHaveValidationErrorFor(x => x.Dto.CollectedFundsBlock.Title);
@@ -397,6 +405,7 @@ public class UpdateReportMediaSettingsCommandValidatorTests
             ChangedLivesBlock = new UpdateChangedLivesBlockDto
             {
                 Title = changedLivesTitle,
+                TitleEn = changedLivesTitle,
                 ChangedLives = changedLives,
                 ImageId = changedLivesImageId
             },
