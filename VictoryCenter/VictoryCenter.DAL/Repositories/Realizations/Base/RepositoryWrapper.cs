@@ -15,6 +15,8 @@ using VictoryCenter.DAL.Repositories.Interfaces.FaqPlacements;
 using VictoryCenter.DAL.Repositories.Interfaces.FaqQuestions;
 using VictoryCenter.DAL.Repositories.Interfaces.FeedbackHistories;
 using VictoryCenter.DAL.Repositories.Interfaces.MediaCoverageItems;
+using VictoryCenter.DAL.Repositories.Interfaces.ScientificPublications;
+using VictoryCenter.DAL.Repositories.Interfaces.Localization.ScientificPublications;
 using VictoryCenter.DAL.Repositories.Interfaces.FeedbackReviews;
 using VictoryCenter.DAL.Repositories.Interfaces.HippotherapyLandingPages;
 using VictoryCenter.DAL.Repositories.Interfaces.HippotherapyProgramCategories;
@@ -73,6 +75,8 @@ using VictoryCenter.DAL.Repositories.Realizations.FaqPlacements;
 using VictoryCenter.DAL.Repositories.Realizations.FaqQuestions;
 using VictoryCenter.DAL.Repositories.Realizations.FeedbackHistories;
 using VictoryCenter.DAL.Repositories.Realizations.MediaCoverageItems;
+using VictoryCenter.DAL.Repositories.Realizations.ScientificPublications;
+using VictoryCenter.DAL.Repositories.Realizations.Localization.ScientificPublications;
 using VictoryCenter.DAL.Repositories.Realizations.FeedbackReviews;
 using VictoryCenter.DAL.Repositories.Realizations.HippotherapyLandingPages;
 using VictoryCenter.DAL.Repositories.Realizations.HippotherapyProgramCategories;
@@ -240,6 +244,8 @@ public class RepositoryWrapper : IRepositoryWrapper
     private IVideoReviewLocalizationsRepository? _videoReviewLocalizationsRepository;
     private IMediaCoverageItemsRepository? _mediaCoverageItemsRepository;
     private IMediaCoverageItemLocalizationsRepository? _mediaCoverageItemLocalizationsRepository;
+    private IScientificPublicationsRepository? _scientificPublicationsRepository;
+    private IScientificPublicationLocalizationsRepository? _scientificPublicationLocalizationsRepository;
     private IBlockTitlesRepository? _blockTitlesRepository;
     private IRefreshTokenSessionRepository? _refreshTokenSessionRepository;
 
@@ -611,6 +617,13 @@ public class RepositoryWrapper : IRepositoryWrapper
     public IMediaCoverageItemLocalizationsRepository MediaCoverageItemLocalizationsRepository =>
         _mediaCoverageItemLocalizationsRepository ??=
             new MediaCoverageItemLocalizationsRepository(_victoryCenterDbContext);
+
+    public IScientificPublicationsRepository ScientificPublicationsRepository =>
+        _scientificPublicationsRepository ??= new ScientificPublicationsRepository(_victoryCenterDbContext);
+
+    public IScientificPublicationLocalizationsRepository ScientificPublicationLocalizationsRepository =>
+        _scientificPublicationLocalizationsRepository ??=
+            new ScientificPublicationLocalizationsRepository(_victoryCenterDbContext);
 
     public IBlockTitlesRepository BlockTitlesRepository =>
         _blockTitlesRepository ??= new BlockTitlesRepository(_victoryCenterDbContext);
