@@ -1,12 +1,13 @@
+using VictoryCenter.DAL.Constants;
+
 namespace VictoryCenter.BLL.Constants;
 
 public static class ReportProgramOutcomesConstants
 {
-    public static readonly long SingletonId = 1;
+    public static readonly long SingletonId = ReportProgramOutcomesDbConstants.SingletonId;
 
-    // Must match HasPrecision in ReportProgramOutcomesConfig.
-    public static readonly int MetricPrecision = 5;
-    public static readonly int MetricScale = 1;
+    public static readonly int MetricPrecision = ReportProgramOutcomesDbConstants.MetricPrecision;
+    public static readonly int MetricScale = ReportProgramOutcomesDbConstants.MetricScale;
     public static readonly string MetricFormat = $"a number with up to {MetricScale} digit after the decimal separator";
 
     public static readonly int CountMinValue = 0;

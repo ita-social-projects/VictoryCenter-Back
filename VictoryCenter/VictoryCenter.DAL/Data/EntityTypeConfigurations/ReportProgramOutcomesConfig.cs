@@ -1,14 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using VictoryCenter.DAL.Constants;
 using VictoryCenter.DAL.Entities;
 
 namespace VictoryCenter.DAL.Data.EntityTypeConfigurations;
 
 public class ReportProgramOutcomesConfig : IEntityTypeConfiguration<ReportProgramOutcomes>
 {
-    private const long SingletonId = 1;
-    private const int MetricPrecision = 5;
-    private const int MetricScale = 1;
+    private const int MetricPrecision = ReportProgramOutcomesDbConstants.MetricPrecision;
+    private const int MetricScale = ReportProgramOutcomesDbConstants.MetricScale;
 
     public void Configure(EntityTypeBuilder<ReportProgramOutcomes> builder)
     {
@@ -45,7 +45,7 @@ public class ReportProgramOutcomesConfig : IEntityTypeConfiguration<ReportProgra
 
         builder.ToTable(tableBuilder =>
         {
-            tableBuilder.HasCheckConstraint("CK_ReportProgramOutcomes_SingletonId", $"Id = {SingletonId}");
+            tableBuilder.HasCheckConstraint("CK_ReportProgramOutcomes_SingletonId", $"Id = {ReportProgramOutcomesDbConstants.SingletonId}");
         });
     }
 }
