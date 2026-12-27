@@ -7,6 +7,7 @@ using VictoryCenter.BLL.Mapping.Localization.Languages;
 using VictoryCenter.BLL.Queries.Public.EventsPage.Get;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Entities.Localization;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.DAL.Repositories.Interfaces.Base;
 using VictoryCenter.DAL.Repositories.Options;
 
@@ -96,6 +97,32 @@ public class GetPublicEventsPageTests
             .OrderBy(_capturedCategoryOptions.OrderByASC.Compile())
             .Select(c => c.Name);
         Assert.Equal(_categories.Select(c => c.Name).Order(), orderedNames);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldQueryOnlyCategoriesWithPublishedEventNews()
+    {
+        var withPublished = new EventNewsCategory
+        {
+            Id = 1,
+            Name = "Новини",
+            EventsNews = [new() { Status = Status.Draft }, new() { Status = Status.Published }]
+        };
+        var withDraftsOnly = new EventNewsCategory
+        {
+            Id = 2,
+            Name = "Медіа",
+            EventsNews = [new() { Status = Status.Draft }]
+        };
+        var withoutEventNews = new EventNewsCategory { Id = 3, Name = "Події" };
+        SetUpDependencies(_intro, _categories);
+
+        await CreateHandler().Handle(new GetPublicEventsPageQuery(), CancellationToken.None);
+
+        Assert.NotNull(_capturedCategoryOptions?.Filter);
+        var filtered = new[] { withPublished, withDraftsOnly, withoutEventNews }
+            .Where(_capturedCategoryOptions.Filter.Compile());
+        Assert.Equal([withPublished.Id], filtered.Select(c => c.Id));
     }
 
     [Fact]

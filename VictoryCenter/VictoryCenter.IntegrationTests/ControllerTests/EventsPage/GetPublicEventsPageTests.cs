@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using VictoryCenter.BLL.DTOs.Public.EventsPage;
 using VictoryCenter.DAL.Entities.Localization;
+using VictoryCenter.DAL.Enums;
 using VictoryCenter.IntegrationTests.Utils;
 using VictoryCenter.IntegrationTests.Utils.DbFixture;
 
@@ -29,26 +30,56 @@ public class GetPublicEventsPageTests : BaseTestClass
     }
 
     [Fact]
-    public async Task GetPublic_ShouldReturnAllCategoriesOrderedByName()
+    public async Task GetPublic_ShouldReturnCategoriesWithPublishedEventNewsOrderedByName()
     {
         var expected = await Fixture.DbContext.EventNewsCategories
             .AsNoTracking()
+            .Where(c => c.EventsNews.Any(e => e.Status == Status.Published))
             .OrderBy(c => c.Name)
             .Select(c => new { c.Id, c.Name })
             .ToListAsync();
 
         var page = await GetPageAsync();
 
-        Assert.NotEmpty(page.Categories);
+        Assert.NotEmpty(expected);
         Assert.Equal(
             expected.Select(c => (c.Id, c.Name)),
             page.Categories.Select(c => (c.Id, c.Name)));
     }
 
     [Fact]
+    public async Task GetPublic_ShouldNotReturnCategoriesWithoutEventNews()
+    {
+        var emptyCategoryIds = await Fixture.DbContext.EventNewsCategories
+            .Where(c => !c.EventsNews.Any())
+            .Select(c => c.Id)
+            .ToListAsync();
+
+        var page = await GetPageAsync();
+
+        Assert.NotEmpty(emptyCategoryIds);
+        Assert.DoesNotContain(page.Categories, c => emptyCategoryIds.Contains(c.Id));
+    }
+
+    [Fact]
+    public async Task GetPublic_ShouldNotReturnCategoriesWithOnlyUnpublishedEventNews()
+    {
+        var draftOnlyCategoryIds = await Fixture.DbContext.EventNewsCategories
+            .Where(c => c.EventsNews.Any() && c.EventsNews.All(e => e.Status != Status.Published))
+            .Select(c => c.Id)
+            .ToListAsync();
+
+        var page = await GetPageAsync();
+
+        Assert.NotEmpty(draftOnlyCategoryIds);
+        Assert.DoesNotContain(page.Categories, c => draftOnlyCategoryIds.Contains(c.Id));
+    }
+
+    [Fact]
     public async Task GetPublic_ShouldReturnCategoryLocalizations()
     {
-        var category = await Fixture.DbContext.EventNewsCategories.FirstAsync();
+        var category = await Fixture.DbContext.EventNewsCategories
+            .FirstAsync(c => c.EventsNews.Any(e => e.Status == Status.Published));
         var language = await Fixture.DbContext.LocalizationLanguages.FirstAsync(l => l.Code == "en");
         Fixture.DbContext.EventNewsCategoryLocalizations.Add(new EventNewsCategoryLocalization
         {

@@ -9,6 +9,8 @@ namespace VictoryCenter.BLL.Services.StorageLifecycle;
 
 public static class StorageReferences
 {
+    private const long ScientificPublicationIdOffset = 1L << 40;
+
     public static Task<bool> IsProtectedAsync(
         VictoryCenterDbContext context,
         StorageFileKind kind,
@@ -48,7 +50,15 @@ public static class StorageReferences
                         : string.Equals(image.MimeType.ToLower(), ImageMimeTypes.Webp) ? ImageMimeTypes.Webp : ImageMimeTypes.Jpeg
                 }),
             StorageFileKind.Pdf => context.PdfReports.AsNoTracking()
-                .Select(report => new { report.Id, Name = report.BlobName, MimeType = string.Empty }),
+                .Select(report => new { report.Id, Name = report.BlobName, MimeType = string.Empty })
+                .Concat(context.ScientificPublications.AsNoTracking()
+                    .Where(publication => publication.PdfBlobName != null)
+                    .Select(publication => new
+                    {
+                        Id = ScientificPublicationIdOffset + publication.Id,
+                        Name = publication.PdfBlobName!,
+                        MimeType = string.Empty
+                    })),
             _ => throw new ArgumentOutOfRangeException(nameof(fileKind))
         };
 
@@ -67,7 +77,11 @@ public static class StorageReferences
         if (fileKind == StorageFileKind.Pdf)
         {
             return context.PdfReports.AsNoTracking().Where(report => fileNames.Contains(report.BlobName))
-                .Select(report => report.BlobName).Distinct();
+                .Select(report => report.BlobName)
+                .Concat(context.ScientificPublications.AsNoTracking()
+                    .Where(publication => publication.PdfBlobName != null && fileNames.Contains(publication.PdfBlobName))
+                    .Select(publication => publication.PdfBlobName!))
+                .Distinct();
         }
 
         var blobNames = fileNames.Select(Path.GetFileNameWithoutExtension).ToArray();
@@ -122,7 +136,7 @@ public static class StorageReferences
     {
         if (fileKind == StorageFileKind.Pdf)
         {
-            return context.PdfReports.AnyAsync(report => report.BlobName == fileName, cancellationToken);
+            return PdfExistsAsync(context, fileName, cancellationToken);
         }
 
         var name = Path.GetFileNameWithoutExtension(fileName);
@@ -144,6 +158,14 @@ public static class StorageReferences
                 image => !string.Equals(image.MimeType.ToLower(), ImageMimeTypes.Png)
                     && !string.Equals(image.MimeType.ToLower(), ImageMimeTypes.Webp), cancellationToken)
             : Task.FromResult(false);
+    }
+
+    private static async Task<bool> PdfExistsAsync(
+        VictoryCenterDbContext context, string fileName, CancellationToken cancellationToken)
+    {
+        return await context.PdfReports.AnyAsync(report => report.BlobName == fileName, cancellationToken)
+            || await context.ScientificPublications.AnyAsync(
+                publication => publication.PdfBlobName == fileName, cancellationToken);
     }
 }
 

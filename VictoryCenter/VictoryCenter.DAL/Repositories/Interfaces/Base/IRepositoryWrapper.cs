@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore.Storage;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Repositories.Interfaces.BackupReportFundsExpenditures;
+using VictoryCenter.DAL.Repositories.Interfaces.BlockTitles;
 using VictoryCenter.DAL.Repositories.Interfaces.CompanyProfile;
 using VictoryCenter.DAL.Repositories.Interfaces.Donate;
 using VictoryCenter.DAL.Repositories.Interfaces.EventNews;
@@ -10,6 +11,8 @@ using VictoryCenter.DAL.Repositories.Interfaces.FaqPlacements;
 using VictoryCenter.DAL.Repositories.Interfaces.FaqQuestions;
 using VictoryCenter.DAL.Repositories.Interfaces.FeedbackHistories;
 using VictoryCenter.DAL.Repositories.Interfaces.MediaCoverageItems;
+using VictoryCenter.DAL.Repositories.Interfaces.ScientificPublications;
+using VictoryCenter.DAL.Repositories.Interfaces.Localization.ScientificPublications;
 using VictoryCenter.DAL.Repositories.Interfaces.FeedbackReviews;
 using VictoryCenter.DAL.Repositories.Interfaces.HippotherapyLandingPages;
 using VictoryCenter.DAL.Repositories.Interfaces.HippotherapyProgramCategories;
@@ -195,6 +198,11 @@ public interface IRepositoryWrapper
 
     IMediaCoverageItemsRepository MediaCoverageItemsRepository { get; }
     IMediaCoverageItemLocalizationsRepository MediaCoverageItemLocalizationsRepository { get; }
+
+    IScientificPublicationsRepository ScientificPublicationsRepository { get; }
+    IScientificPublicationLocalizationsRepository ScientificPublicationLocalizationsRepository { get; }
+
+    IBlockTitlesRepository BlockTitlesRepository { get; }
 
     IRefreshTokenSessionRepository RefreshTokenSessionRepository { get; }
 
