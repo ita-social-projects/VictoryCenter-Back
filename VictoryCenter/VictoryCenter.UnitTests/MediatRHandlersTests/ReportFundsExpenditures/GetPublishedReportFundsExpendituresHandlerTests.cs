@@ -1,4 +1,5 @@
 using Moq;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.Interfaces.BlobStorage;
 using VictoryCenter.BLL.Queries.Public.ReportFundsExpenditures.GetPublished;
 using VictoryCenter.DAL.Entities;
@@ -24,6 +25,7 @@ public class GetPublishedReportFundsExpendituresHandlerTests
     private readonly Mock<ILocalizationLanguagesRepository> _languageRepoMock;
     private readonly Mock<IRepositoryBase<CollectedFundsBlock>> _collectedFundsRepoMock;
     private readonly Mock<IRepositoryBase<ChangedLivesBlock>> _changedLivesRepoMock;
+    private readonly Mock<IRepositoryBase<ReportProgramOutcomes>> _outcomesRepoMock = new();
 
     public GetPublishedReportFundsExpendituresHandlerTests()
     {
@@ -43,6 +45,7 @@ public class GetPublishedReportFundsExpendituresHandlerTests
         _repositoryWrapperMock.Setup(w => w.LocalizationLanguagesRepository).Returns(_languageRepoMock.Object);
         _repositoryWrapperMock.Setup(w => w.GetRepository<CollectedFundsBlock>()).Returns(_collectedFundsRepoMock.Object);
         _repositoryWrapperMock.Setup(w => w.GetRepository<ChangedLivesBlock>()).Returns(_changedLivesRepoMock.Object);
+        _repositoryWrapperMock.Setup(w => w.GetRepository<ReportProgramOutcomes>()).Returns(_outcomesRepoMock.Object);
     }
 
     [Fact]
@@ -126,5 +129,96 @@ public class GetPublishedReportFundsExpendituresHandlerTests
 
         Assert.Equal("EN", result.Value.MediaSettings.CollectedFunds.Title);
         Assert.Equal("http://url", result.Value.MediaSettings.CollectedFunds.ImageUrl);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldReturnOutcomesAsStored_WhenOutcomesExistAndNoSnapshot()
+    {
+        // Arrange
+        _snapshotRepoMock.Setup(r => r.GetFirstOrDefaultAsync(It.IsAny<QueryOptions<PublishedReportFundsExpendituresSnapshot>>()))
+            .ReturnsAsync((PublishedReportFundsExpendituresSnapshot?)null);
+
+        _outcomesRepoMock.Setup(r => r.GetFirstOrDefaultAsync(It.IsAny<QueryOptions<ReportProgramOutcomes>>()))
+            .ReturnsAsync(new ReportProgramOutcomes
+            {
+                Id = 1,
+                EventsConductedCount = 0,
+                AvgDistressBefore = 6.8m,
+                AvgDistressAfter = 4.1m,
+                DistressChangePercent = -39.7m,
+                NpsPromotersPercent = 70m,
+                NpsPassivesPercent = 20m,
+                NpsDetractorsPercent = null,
+                NpsScore = -15.5m
+            });
+
+        var handler = new GetPublishedReportFundsExpendituresHandler(_repositoryWrapperMock.Object, _blobServiceMock.Object);
+
+        // Act
+        var result = await handler.Handle(new GetPublishedReportFundsExpendituresQuery(null), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        var outcomes = result.Value.Outcomes;
+        Assert.Equal(0, outcomes.EventsConducted);
+        Assert.Equal(6.8m, outcomes.Distress.Before);
+        Assert.Equal(4.1m, outcomes.Distress.After);
+        Assert.Equal(-39.7m, outcomes.Distress.ChangePercent);
+        Assert.Equal(ReportProgramOutcomesConstants.DistressScaleMin, outcomes.Distress.ScaleMin);
+        Assert.Equal(ReportProgramOutcomesConstants.DistressScaleMax, outcomes.Distress.ScaleMax);
+        Assert.Equal(70m, outcomes.Nps.PromotersPercent);
+        Assert.Equal(20m, outcomes.Nps.PassivesPercent);
+        Assert.Null(outcomes.Nps.DetractorsPercent);
+        Assert.Equal(-15.5m, outcomes.Nps.Score);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldReturnOutcomes_WhenSnapshotExists()
+    {
+        // Arrange
+        _snapshotRepoMock.Setup(r => r.GetFirstOrDefaultAsync(It.IsAny<QueryOptions<PublishedReportFundsExpendituresSnapshot>>()))
+            .ReturnsAsync(new PublishedReportFundsExpendituresSnapshot { DisclaimerTitle = "Title" });
+        _fundsRecordsRepoMock.Setup(r => r.GetAllAsync(It.IsAny<QueryOptions<PublishedReportFundsExpendituresRecord>>()))
+            .ReturnsAsync(new List<PublishedReportFundsExpendituresRecord>());
+        _programRecordsRepoMock.Setup(r => r.GetAllAsync(It.IsAny<QueryOptions<PublishedReportProgramExpendituresRecord>>()))
+            .ReturnsAsync(new List<PublishedReportProgramExpendituresRecord>());
+        _outcomesRepoMock.Setup(r => r.GetFirstOrDefaultAsync(It.IsAny<QueryOptions<ReportProgramOutcomes>>()))
+            .ReturnsAsync(new ReportProgramOutcomes { Id = 1, EventsConductedCount = 34, NpsScore = 60m });
+
+        var handler = new GetPublishedReportFundsExpendituresHandler(_repositoryWrapperMock.Object, _blobServiceMock.Object);
+
+        // Act
+        var result = await handler.Handle(new GetPublishedReportFundsExpendituresQuery(null), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(34, result.Value.Outcomes.EventsConducted);
+        Assert.Equal(60m, result.Value.Outcomes.Nps.Score);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldReturnNullOutcomeValuesWithScale_WhenOutcomesNotEntered()
+    {
+        // Arrange
+        _snapshotRepoMock.Setup(r => r.GetFirstOrDefaultAsync(It.IsAny<QueryOptions<PublishedReportFundsExpendituresSnapshot>>()))
+            .ReturnsAsync((PublishedReportFundsExpendituresSnapshot?)null);
+
+        var handler = new GetPublishedReportFundsExpendituresHandler(_repositoryWrapperMock.Object, _blobServiceMock.Object);
+
+        // Act
+        var result = await handler.Handle(new GetPublishedReportFundsExpendituresQuery(null), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        var outcomes = result.Value.Outcomes;
+        Assert.Null(outcomes.EventsConducted);
+        Assert.Null(outcomes.Distress.Before);
+        Assert.Null(outcomes.Distress.After);
+        Assert.Null(outcomes.Distress.ChangePercent);
+        Assert.Equal(ReportProgramOutcomesConstants.DistressScaleMax, outcomes.Distress.ScaleMax);
+        Assert.Null(outcomes.Nps.PromotersPercent);
+        Assert.Null(outcomes.Nps.PassivesPercent);
+        Assert.Null(outcomes.Nps.DetractorsPercent);
+        Assert.Null(outcomes.Nps.Score);
     }
 }

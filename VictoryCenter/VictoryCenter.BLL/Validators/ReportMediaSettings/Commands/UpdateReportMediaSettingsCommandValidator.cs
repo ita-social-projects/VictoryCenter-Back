@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using FluentValidation;
 using VictoryCenter.BLL.Commands.Admin.ReportMediaSettings.UpdateReportMediaSettings;
 using VictoryCenter.BLL.Constants;
@@ -65,5 +66,73 @@ public class UpdateReportMediaSettingsCommandValidator : AbstractValidator<Updat
 
         RuleFor(x => x.Dto.CollectedFundsBlock.ImageId)
             .GreaterThan(0).WithMessage(ErrorMessagesConstants.PropertyMustBePositive(nameof(UpdateCollectedFundsBlockDto.ImageId)));
+
+        When(x => x.Dto.ProgramOutcomes != null, () =>
+        {
+            RuleFor(x => x.Dto.ProgramOutcomes!.EventsConductedCount)
+                .GreaterThanOrEqualTo(ReportProgramOutcomesConstants.CountMinValue)
+                .WithMessage(ErrorMessagesConstants.PropertyMustBeGreaterThanOrEqualToN(
+                    nameof(ProgramOutcomesDto.EventsConductedCount), ReportProgramOutcomesConstants.CountMinValue));
+
+            RuleForMetric(
+                x => x.Dto.ProgramOutcomes!.AvgDistressBefore,
+                nameof(ProgramOutcomesDto.AvgDistressBefore),
+                ReportProgramOutcomesConstants.DistressScaleMin,
+                ReportProgramOutcomesConstants.DistressScaleMax);
+
+            RuleForMetric(
+                x => x.Dto.ProgramOutcomes!.AvgDistressAfter,
+                nameof(ProgramOutcomesDto.AvgDistressAfter),
+                ReportProgramOutcomesConstants.DistressScaleMin,
+                ReportProgramOutcomesConstants.DistressScaleMax);
+
+            RuleForMetric(
+                x => x.Dto.ProgramOutcomes!.DistressChangePercent,
+                nameof(ProgramOutcomesDto.DistressChangePercent),
+                ReportProgramOutcomesConstants.DistressChangePercentMin,
+                ReportProgramOutcomesConstants.DistressChangePercentMax);
+
+            RuleForMetric(
+                x => x.Dto.ProgramOutcomes!.NpsPromotersPercent,
+                nameof(ProgramOutcomesDto.NpsPromotersPercent),
+                ReportProgramOutcomesConstants.PercentMin,
+                ReportProgramOutcomesConstants.PercentMax);
+
+            RuleForMetric(
+                x => x.Dto.ProgramOutcomes!.NpsPassivesPercent,
+                nameof(ProgramOutcomesDto.NpsPassivesPercent),
+                ReportProgramOutcomesConstants.PercentMin,
+                ReportProgramOutcomesConstants.PercentMax);
+
+            RuleForMetric(
+                x => x.Dto.ProgramOutcomes!.NpsDetractorsPercent,
+                nameof(ProgramOutcomesDto.NpsDetractorsPercent),
+                ReportProgramOutcomesConstants.PercentMin,
+                ReportProgramOutcomesConstants.PercentMax);
+
+            RuleForMetric(
+                x => x.Dto.ProgramOutcomes!.NpsScore,
+                nameof(ProgramOutcomesDto.NpsScore),
+                ReportProgramOutcomesConstants.NpsScoreMin,
+                ReportProgramOutcomesConstants.NpsScoreMax);
+        });
+    }
+
+    private void RuleForMetric(
+        Expression<Func<UpdateReportMediaSettingsCommand, decimal?>> selector,
+        string propertyName,
+        decimal min,
+        decimal max)
+    {
+        RuleFor(selector)
+            .InclusiveBetween(min, max)
+            .WithMessage(ErrorMessagesConstants.PropertyMustBeBetween(propertyName, min, max))
+            .PrecisionScale(
+                ReportProgramOutcomesConstants.MetricPrecision,
+                ReportProgramOutcomesConstants.MetricScale,
+                true)
+            .WithMessage(ErrorMessagesConstants.PropertyMustBeInAValidFormat(
+                propertyName,
+                ReportProgramOutcomesConstants.MetricFormat));
     }
 }

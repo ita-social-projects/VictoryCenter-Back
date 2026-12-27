@@ -113,6 +113,25 @@ public class UpdateReportMediaSettingsHandler : IRequestHandler<UpdateReportMedi
                 changedLivesRepository.Update(changedLivesEntity);
             }
 
+            var outcomesRepository = _repositoryWrapper.GetRepository<ReportProgramOutcomes>();
+            var outcomesEntity = await outcomesRepository.GetFirstOrDefaultAsync();
+            var outcomesDto = request.Dto.ProgramOutcomes;
+
+            if (outcomesDto is not null)
+            {
+                if (outcomesEntity == null)
+                {
+                    outcomesEntity = new ReportProgramOutcomes { Id = ReportProgramOutcomesConstants.SingletonId };
+                    ApplyOutcomes(outcomesEntity, outcomesDto);
+                    await outcomesRepository.CreateAsync(outcomesEntity);
+                }
+                else
+                {
+                    ApplyOutcomes(outcomesEntity, outcomesDto);
+                    outcomesRepository.Update(outcomesEntity);
+                }
+            }
+
             if (await _repositoryWrapper.SaveChangesAsync() <= 0)
             {
                 return Result.Fail<ReportMediaSettingsDto>(
@@ -126,7 +145,10 @@ public class UpdateReportMediaSettingsHandler : IRequestHandler<UpdateReportMedi
             var resultDto = new ReportMediaSettingsDto
             {
                 CollectedFundsBlock = _mapper.Map<CollectedFundsBlockDto>(collectedFundsEntity),
-                ChangedLivesBlock = _mapper.Map<ChangedLivesBlockDto>(changedLivesEntity)
+                ChangedLivesBlock = _mapper.Map<ChangedLivesBlockDto>(changedLivesEntity),
+                ProgramOutcomes = outcomesEntity is null
+                    ? new ProgramOutcomesDto()
+                    : _mapper.Map<ProgramOutcomesDto>(outcomesEntity)
             };
 
             return Result.Ok(resultDto);
@@ -140,5 +162,17 @@ public class UpdateReportMediaSettingsHandler : IRequestHandler<UpdateReportMedi
             return Result.Fail<ReportMediaSettingsDto>(
                 ErrorMessagesConstants.FailedToUpdateEntityInDatabase(typeof(CollectedFundsBlock)));
         }
+    }
+
+    private static void ApplyOutcomes(ReportProgramOutcomes entity, ProgramOutcomesDto dto)
+    {
+        entity.EventsConductedCount = dto.EventsConductedCount;
+        entity.AvgDistressBefore = dto.AvgDistressBefore;
+        entity.AvgDistressAfter = dto.AvgDistressAfter;
+        entity.DistressChangePercent = dto.DistressChangePercent;
+        entity.NpsPromotersPercent = dto.NpsPromotersPercent;
+        entity.NpsPassivesPercent = dto.NpsPassivesPercent;
+        entity.NpsDetractorsPercent = dto.NpsDetractorsPercent;
+        entity.NpsScore = dto.NpsScore;
     }
 }

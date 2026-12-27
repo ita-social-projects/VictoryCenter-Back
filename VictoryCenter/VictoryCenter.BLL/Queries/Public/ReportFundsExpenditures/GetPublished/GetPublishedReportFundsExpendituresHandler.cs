@@ -1,6 +1,7 @@
 using FluentResults;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using VictoryCenter.BLL.Constants;
 using VictoryCenter.BLL.DTOs.Public.ReportFundsExpenditures;
 using VictoryCenter.DAL.Entities;
 using VictoryCenter.DAL.Entities.Localization;
@@ -47,6 +48,14 @@ public class GetPublishedReportFundsExpendituresHandler
                 AsNoTracking = true
             });
 
+        var programOutcomes = await _repositoryWrapper.GetRepository<ReportProgramOutcomes>()
+            .GetFirstOrDefaultAsync(new QueryOptions<ReportProgramOutcomes>
+            {
+                AsNoTracking = true
+            });
+
+        var outcomes = MapOutcomes(programOutcomes);
+
         var isEnglish = await IsEnglishLanguage(request.LanguageId);
 
         var mediaSettings = new PublishedReportMediaSettingsDto
@@ -72,7 +81,8 @@ public class GetPublishedReportFundsExpendituresHandler
                 Funding = new PublishedFundsExpendituresGroupDto(),
                 Expenses = new PublishedFundsExpendituresGroupDto(),
                 Programs = new PublishedProgramExpendituresGroupDto(),
-                MediaSettings = mediaSettings
+                MediaSettings = mediaSettings,
+                Outcomes = outcomes
             });
         }
 
@@ -147,8 +157,32 @@ public class GetPublishedReportFundsExpendituresHandler
             Funding = funding,
             Expenses = expenses,
             Programs = programs,
-            MediaSettings = mediaSettings
+            MediaSettings = mediaSettings,
+            Outcomes = outcomes
         });
+    }
+
+    private static PublishedReportOutcomesDto MapOutcomes(ReportProgramOutcomes? entity)
+    {
+        return new PublishedReportOutcomesDto
+        {
+            EventsConducted = entity?.EventsConductedCount,
+            Distress = new PublishedDistressDto
+            {
+                Before = entity?.AvgDistressBefore,
+                After = entity?.AvgDistressAfter,
+                ChangePercent = entity?.DistressChangePercent,
+                ScaleMin = ReportProgramOutcomesConstants.DistressScaleMin,
+                ScaleMax = ReportProgramOutcomesConstants.DistressScaleMax
+            },
+            Nps = new PublishedNpsDto
+            {
+                PromotersPercent = entity?.NpsPromotersPercent,
+                PassivesPercent = entity?.NpsPassivesPercent,
+                DetractorsPercent = entity?.NpsDetractorsPercent,
+                Score = entity?.NpsScore
+            }
+        };
     }
 
     private async Task<bool> IsEnglishLanguage(long? languageId)

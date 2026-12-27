@@ -4,6 +4,13 @@ Issue #5193 (RB-13). Backend baseline: `release/1.0.0` at `971e5fd0`. Frontend b
 VictoryCenter-Client `release/1.0.0` at `bb4ac37bc`. This note records the analysis only;
 it does not change the schema, the API or the UI.
 
+The backend part was implemented in #5280 (RB-13.1), with one change from this analysis:
+administrators enter every statistic, including the distress change and the NPS score and
+percentages, and the server stores and returns them as entered without calculating anything.
+The implemented contract is in
+[reporting-programme-outcomes-api.md](reporting-programme-outcomes-api.md). Where the
+sections below describe derived values or raw NPS counts, that document supersedes them.
+
 ## Context and Decision
 
 The rebranding replaces the metrics on the public Reports page infographic while keeping
@@ -90,6 +97,9 @@ the NPS chart, but its 20px minimum width would show a bar for 0%.
 
 ## Distress Level Chart
 
+Superseded in part by #5280: the change percentage is entered by an administrator, not
+calculated.
+
 The chart draws two concentric arcs, before (outer) and after (inner). Each arc is filled to
 `value / scaleMax`, clamped to the range 0 to 1. The SUDS scale is either 0 to 10 or 0 to
 100 and must be confirmed with the customer.
@@ -101,6 +111,9 @@ averages are not entered.
 
 ## NPS Chart
 
+Superseded in part by #5280: the three percentages and the score are entered by an
+administrator. Raw counts are not stored, and nothing is calculated.
+
 `NPS = promoters % - detractors %`, in the range -100 to +100. The score is not a
 percentage: show `+60`, `0` or `-15`, not `60%` as the mockup label `obj.%.2` suggests.
 
@@ -111,6 +124,10 @@ three add up to 100, allowing for rounding. In both cases the score is derived, 
 entered.
 
 ## Data Model and API
+
+Superseded in part by #5280: the entity stores percentages and an entered change instead
+of NPS counts, and the public JSON has a different shape. See
+[reporting-programme-outcomes-api.md](reporting-programme-outcomes-api.md).
 
 Swap which existing media block feeds which image card:
 
@@ -218,6 +235,9 @@ metrics does not mark the financial report as having unpublished changes.
 
 ## Validation
 
+Superseded by the validation rules in
+[reporting-programme-outcomes-api.md](reporting-programme-outcomes-api.md).
+
 | Field | Rule |
 |---|---|
 | Participants, events and NPS counts | Integer, at least 0, at most 10 digits (`ValidationHelpers.HaveMaximumDigitsInt`) |
@@ -274,21 +294,31 @@ decisions as they are made.
 
 1. Are the participants and events counts entered manually by an administrator? Are they
    cumulative or for the reporting year?
+   - Working assumption (#5280): entered manually by an administrator. Whether they are
+     cumulative or for the reporting year is still open; one value is stored, with no history.
 2. Is "participants who completed the programmes" the same number as the current "changed
    lives" count?
+   - Working assumption (#5280): yes; the count is `ChangedLivesBlock.ChangedLivesCount`.
 3. Is the SUDS scale 0 to 10 or 0 to 100, and how many decimal places do the averages have?
+   - Working assumption (#5280): 0 to 10, one decimal place. Changing it only needs new
+     values in `ReportProgramOutcomesConstants`.
 4. Do administrators enter the before and after averages directly, rather than individual
    assessments?
+   - Working assumption (#5280): yes; the change percentage is entered as well, not
+     calculated.
 5. Should the distress change be shown as "-40%" under the caption "Зниження...", as in the
    mockup, or as "40%" with the word "reduction"? What should be shown if distress increases?
 6. Is NPS entered as raw counts of promoters, passives and detractors, or as percentages?
+   - Working assumption (#5280): as percentages, with the score entered separately.
 7. Is the NPS shown as a score, such as `+60`, rather than a percentage?
+   - Working assumption (#5280): the score is a signed number from -100 to 100.
 8. Are the expenses breakdown, funding sources and programme allocation charts removed from
    the public site? Is the programme expenses tab in the admin panel still needed?
 9. Is the funds amount the same total as today: the published income total, in UAH for
    Ukrainian and USD for English?
 10. Should the new metrics go live on save, like media settings, or be published together
     with the financial report?
+    - Working assumption (#5280): live on save.
 11. Are the events caption, chart titles and SUDS note fixed texts, or editable in the admin
     panel?
 12. Should a block that has no data yet be hidden, or show a placeholder?
@@ -306,6 +336,7 @@ decisions as they are made.
   "учасників, які вже пройшли програми", has 35 characters and would be rejected by
   `ChangedLivesBlock`. The frontend also reports a minimum of 2 digits for changed lives,
   while the backend checks a value of at least 0. Align these limits as part of the
-  redesign.
+  redesign. #5280 raised the backend maximum for `ChangedLivesBlock` titles to 50; the
+  minimums (2 on the frontend, 10 on the backend) still differ.
 - The centre column gets more content than today. Check the fixed card and chart heights at
   768px and 1440px once the final design is available.

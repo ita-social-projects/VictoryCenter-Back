@@ -40,10 +40,20 @@ public class GetReportMediaSettingsHandler
                 Include = q => q.Include(b => b.Image!)
             });
 
+        var outcomesEntity = await _repositoryWrapper
+            .GetRepository<ReportProgramOutcomes>()
+            .GetFirstOrDefaultAsync(new QueryOptions<ReportProgramOutcomes>
+            {
+                AsNoTracking = true
+            });
+
         var resultDto = new ReportMediaSettingsDto
         {
             CollectedFundsBlock = _mapper.Map<CollectedFundsBlockDto>(collectedFundsEntity),
-            ChangedLivesBlock = _mapper.Map<ChangedLivesBlockDto>(changedLivesEntity)
+            ChangedLivesBlock = _mapper.Map<ChangedLivesBlockDto>(changedLivesEntity),
+            ProgramOutcomes = outcomesEntity is null
+                ? new ProgramOutcomesDto()
+                : _mapper.Map<ProgramOutcomesDto>(outcomesEntity)
         };
 
         return Result.Ok(resultDto);

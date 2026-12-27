@@ -11,6 +11,8 @@ public record PublishedReportFundsExpendituresDto
     public PublishedProgramExpendituresGroupDto Programs { get; init; } = null!;
 
     public PublishedReportMediaSettingsDto MediaSettings { get; init; } = new();
+
+    public PublishedReportOutcomesDto Outcomes { get; init; } = new();
 }
 
 public record PublishedReportSettingsDto

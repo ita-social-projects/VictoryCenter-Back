@@ -256,6 +256,11 @@ public static class ErrorMessagesConstants
         return $"{property} must be less than or equal to {value}";
     }
 
+    public static string PropertyMustBeBetween(string property, decimal min, decimal max)
+    {
+        return FormattableString.Invariant($"{property} must be between {min} and {max}");
+    }
+
     public static string MetricsMustContainExactlyNItems(int count)
     {
         return $"Metrics must contain exactly {count} items.";
